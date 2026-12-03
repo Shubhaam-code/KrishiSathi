@@ -45,4 +45,6 @@ ml/models/*.pth
 ml/models/*.keras
 ml/models/*.h5
 ml/logs/
-ml/data/
+ml/data/PlantVillage/
+ml/data/splits/
+ml/data/*.zip
