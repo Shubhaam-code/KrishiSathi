@@ -58,8 +58,9 @@
 ```
 - Implemented accuracy, precision, recall, F1-score, multi-class ROC-AUC, confusion matrix heatmap, ROC curve plots, and JSON/Markdown report generation.
 - Evaluated mobilenetv2_best.pt on 4,127 held-out validation images: 95.8081% accuracy, 0.9571 Macro-F1, 0.9992 Macro ROC-AUC.
-- Added single-image Top-K inference CLI, Grad-CAM explainability overlay, and FastAPI inference API.
-- Added automated pytest unit tests across all ML modules.
+- Added FastAPI web app (`ml/inference/api.py`, `ml/inference/static/index.html`) with bilingual (English & हिंदी) 4-part farmer advisories (`ml/inference/advisories.py`), Grad-CAM heatmap overlay, and hybrid AI Q&A (`ml/inference/llm_advisor.py`).
+- Trained expanded 70-class (18 Indian & global crops) MobileNetV2 model on Kaggle T4 GPU, achieving **96.61% validation accuracy** (98.35% train accuracy).
+- Added 19 automated pytest unit tests across all ML modules (19/19 passing).
 ```
 
 ---
@@ -73,9 +74,9 @@
 
 ### Key Achievements
 ```
-- End-to-end Crop Disease Detection ML pipeline merged into main (PRs #43, #44, #45, #46, #47).
-- 95.81% validation accuracy and 0.9992 Macro ROC-AUC across 15 PlantVillage classes.
-- Grad-CAM explainability and FastAPI /predict endpoint ready for backend integration.
+- End-to-end Crop Disease Detection ML pipeline merged into main (PRs #43, #44, #45, #46, #47, #48).
+- 95.81% validation accuracy (15-class baseline, 0.9992 Macro ROC-AUC) and 96.61% validation accuracy (70-class 18-crop Indian model).
+- Grad-CAM explainability, bilingual (English & Hindi) 4-part farmer advisory UI, and 19/19 passing unit tests.
 ```
 
 ### Skills Learned

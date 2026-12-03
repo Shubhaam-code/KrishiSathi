@@ -29,6 +29,8 @@ ml/
 ├── data/
 │   ├── prepare_plantvillage.py  # Download, verify, and split (70/15/15)
 │   └── dataset_loader.py        # PyTorch DataLoader & class weights
+├── preprocessing/
+│   └── image_processing.py      # Resize, denoise, HSV segmentation, augmentation
 ├── training/
 │   └── train_disease_model.py   # MobileNetV2 transfer learning pipeline
 ├── evaluation/
@@ -36,7 +38,11 @@ ml/
 │   ├── evaluate_model.py        # Evaluate checkpoint on validation set
 │   └── gradcam.py               # Grad-CAM explainability overlay
 ├── inference/
-│   └── predict.py               # Single-image Top-K prediction CLI
+│   ├── api.py                   # FastAPI server (/, /health, /predict, /ask)
+│   ├── advisories.py            # Bilingual (EN/HI) 4-part farmer advisories
+│   ├── llm_advisor.py           # Hybrid AI + offline fallback advisor
+│   ├── predict.py               # Single-image Top-K prediction CLI
+│   └── static/index.html        # Interactive bilingual web demo UI
 └── tests/                       # Unit tests (pytest)
 ```
 
@@ -58,6 +64,10 @@ ml/
   ```powershell
   python -m ml.inference.predict --image path/to/leaf.jpg
   python -m ml.evaluation.gradcam --image path/to/leaf.jpg
+  ```
+- **Start FastAPI Web UI & API:**
+  ```powershell
+  uvicorn ml.inference.api:app --reload
   ```
 - **Run ML unit tests:**
   ```powershell
