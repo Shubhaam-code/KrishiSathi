@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 from PIL import Image
@@ -11,13 +12,27 @@ from PIL import Image
 from ml.inference.advisories import get_disease_advisory
 
 
+def _get_gemini_api_key() -> Optional[str]:
+    """Read GEMINI_API_KEY from environment or local .env file."""
+    key = os.getenv("GEMINI_API_KEY")
+    if key:
+        return key.strip()
+    env_path = Path(".env")
+    if env_path.is_file():
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line.startswith("GEMINI_API_KEY=") and not line.startswith("#"):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    return None
+
+
 def _call_gemini(
     prompt: str,
     image: Optional[Image.Image] = None,
-    model_name: str = "gemini-2.5-flash",
+    model_name: str = "gemini-3.5-flash-lite",
 ) -> Optional[str]:
     """Call Gemini API (text or vision) if GEMINI_API_KEY is configured."""
-    api_key = os.getenv("GEMINI_API_KEY")
+    api_key = _get_gemini_api_key()
     if not api_key:
         return None
     try:

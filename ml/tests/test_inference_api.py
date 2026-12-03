@@ -99,7 +99,7 @@ def test_uncertain_leaf_triggers_guard_and_gemini_vision(
     Image.new("RGB", (64, 64), color=(50, 140, 50)).save(buf, format="PNG")
     buf.seek(0)
 
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr("ml.inference.llm_advisor._get_gemini_api_key", lambda: None)
     res_guard = client.post(
         "/predict?language=hi",
         files={"file": ("mango.png", buf, "image/png")},
@@ -132,7 +132,7 @@ def test_ask_endpoint_fallback_and_mock_llm(monkeypatch) -> None:
     client = TestClient(api_module.app)
 
     # Without GEMINI_API_KEY, cleanly falls back to verified KB
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr("ml.inference.llm_advisor._get_gemini_api_key", lambda: None)
     res_fb = client.post(
         "/ask",
         json={
