@@ -21,7 +21,7 @@ from ml.evaluation.gradcam import compute_gradcam_heatmap
 from ml.inference.llm_advisor import analyze_uncertain_leaf, generate_hybrid_advisory
 from ml.inference.predict import build_inference_transform
 
-CONFIDENCE_THRESHOLD = float(os.getenv("KRISHISATHI_CONF_THRESHOLD", "0.20"))
+CONFIDENCE_THRESHOLD = float(os.getenv("KRISHISATHI_CONF_THRESHOLD", "0.45"))
 
 DEFAULT_CHECKPOINT = Path(
     os.getenv("KRISHISATHI_MODEL_PATH", "ml/models/mobilenetv2_best.pt")
@@ -89,7 +89,7 @@ def predict_pil_image(
     top_k: int = 3,
     include_gradcam: bool = False,
     language: str = "en",
-    use_llm: bool = False,
+    use_llm: bool = True,
 ) -> Dict[str, Any]:
     """Run disease prediction with 2-view TTA on an in-memory PIL image."""
     model, idx_to_class, image_size, device = get_model_bundle(str(checkpoint_path))
@@ -178,7 +178,7 @@ async def predict_endpoint(
     top_k: int = Query(default=3, ge=1, le=15),
     include_gradcam: bool = Query(default=False),
     language: str = Query(default="en", pattern="^(en|hi)$"),
-    use_llm: bool = Query(default=False),
+    use_llm: bool = Query(default=True),
 ) -> Dict[str, Any]:
     """Predict crop disease from an uploaded leaf image."""
     raw_bytes = await file.read()

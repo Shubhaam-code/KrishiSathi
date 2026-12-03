@@ -291,7 +291,7 @@
         const formData = new FormData();
         formData.append("file", selectedFile);
         const res = await fetch(
-          `/predict?top_k=3&include_gradcam=true&language=${currentLang}&use_llm=false`,
+          `/predict?top_k=3&include_gradcam=true&language=${currentLang}&use_llm=true`,
           { method: "POST", body: formData }
         );
         const data = await res.json();
