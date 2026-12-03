@@ -75,7 +75,7 @@ def analyze_uncertain_leaf(
             "display_name": "अनिश्चित / अन्य फसल की पत्ती (Low Confidence)",
             "is_healthy": False,
             "summary": "ऑफलाइन मॉडल इस फोटो को लेकर निश्चित नहीं है। यह टमाटर, आलू या शिमला मिर्च से अलग फसल की पत्ती हो सकती है।",
-            "why_it_happened": "हमारा लोकल MobileNetV2 मॉडल अभी केवल 3 फसलों (आलू, टमाटर, शिमला मिर्च) की 15 श्रेणियों पर प्रशिक्षित है।",
+            "why_it_happened": "हमारा लोकल MobileNetV2 मॉडल 18 फसलों की 70 रोग श्रेणियों पर प्रशिक्षित है।",
             "actions": [
                 "किसी भी फसल की पत्ती की पहचान के लिए GEMINI_API_KEY सेट करके लाइव Vision AI चालू करें।",
                 "यदि यह आलू/टमाटर/शिमला मिर्च है, तो साफ रोशनी में पत्ती की नजदीकी फोटो अपलोड करें।",
@@ -92,7 +92,7 @@ def analyze_uncertain_leaf(
         "display_name": "Uncertain / Unsupported Crop Leaf",
         "is_healthy": False,
         "summary": "Local model confidence is low. This image may be a different plant species or an unclear photo.",
-        "why_it_happened": "The offline MobileNetV2 model is currently trained on 15 classes of Potato, Tomato, and Bell Pepper.",
+        "why_it_happened": "The offline MobileNetV2 model is trained on 70 disease classes across 18 crops.",
         "actions": [
             "Set GEMINI_API_KEY to enable universal Gemini Vision analysis for any plant or crop leaf.",
             "If this is Potato, Tomato, or Bell Pepper, upload a clear close-up photo in good lighting.",

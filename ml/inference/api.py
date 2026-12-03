@@ -22,7 +22,7 @@ from ml.inference.llm_advisor import analyze_uncertain_leaf, generate_hybrid_adv
 from ml.inference.predict import build_inference_transform
 from ml.preprocessing.image_processing import isolate_leaf_foreground
 
-CONFIDENCE_THRESHOLD = float(os.getenv("KRISHISATHI_CONF_THRESHOLD", "0.65"))
+CONFIDENCE_THRESHOLD = float(os.getenv("KRISHISATHI_CONF_THRESHOLD", "0.20"))
 
 DEFAULT_CHECKPOINT = Path(
     os.getenv("KRISHISATHI_MODEL_PATH", "ml/models/mobilenetv2_best.pt")
