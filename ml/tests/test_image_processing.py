@@ -11,6 +11,7 @@ from PIL import Image
 
 from ml.preprocessing.image_processing import (
     build_augmentation_pipeline,
+    isolate_leaf_foreground,
     load_image_rgb,
     normalize_image,
     preprocess_for_inference,
@@ -70,3 +71,11 @@ def test_augmentation_pipeline_and_preview(tmp_path: Path) -> None:
 
     preview_path = save_preprocessing_preview(img_path, tmp_path / "preview.png")
     assert preview_path.is_file()
+
+
+def test_isolate_leaf_foreground_crops_cluttered_background() -> None:
+    rgb = _sample_rgb_leaf()
+    pil_img = Image.fromarray(rgb)
+    isolated = isolate_leaf_foreground(pil_img)
+    assert isolated.size[0] < pil_img.size[0]
+    assert isolated.size[1] < pil_img.size[1]

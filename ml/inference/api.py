@@ -21,7 +21,7 @@ from ml.evaluation.gradcam import compute_gradcam_heatmap
 from ml.inference.llm_advisor import analyze_uncertain_leaf, generate_hybrid_advisory
 from ml.inference.predict import build_inference_transform
 
-CONFIDENCE_THRESHOLD = float(os.getenv("KRISHISATHI_CONF_THRESHOLD", "0.65"))
+CONFIDENCE_THRESHOLD = float(os.getenv("KRISHISATHI_CONF_THRESHOLD", "0.45"))
 
 DEFAULT_CHECKPOINT = Path(
     os.getenv("KRISHISATHI_MODEL_PATH", "ml/models/mobilenetv2_best.pt")
@@ -89,16 +89,25 @@ def predict_pil_image(
     top_k: int = 3,
     include_gradcam: bool = False,
     language: str = "en",
-    use_llm: bool = False,
+    use_llm: bool = True,
 ) -> Dict[str, Any]:
-    """Run disease prediction (and optional Grad-CAM) on an in-memory PIL image."""
+    """Run disease prediction with 2-view TTA on an in-memory PIL image."""
     model, idx_to_class, image_size, device = get_model_bundle(str(checkpoint_path))
-    tensor = build_inference_transform(image_size)(image.convert("RGB"))
-    tensor = tensor.unsqueeze(0).to(device)
+    rgb_image = image.convert("RGB")
+    tf = build_inference_transform(image_size)
+
+    # Test-Time Augmentation: original and horizontal flip preserve all lesions
+    views = [
+        tf(rgb_image),
+        tf(rgb_image.transpose(Image.FLIP_LEFT_RIGHT)),
+    ]
+    batch = torch.stack(views, dim=0).to(device)
 
     with torch.no_grad():
-        logits = model(tensor)
-        probs = torch.softmax(logits, dim=1).squeeze(0)
+        logits = model(batch)
+        probs = torch.softmax(logits, dim=1).mean(dim=0)
+
+    primary_tensor = views[0].unsqueeze(0).to(device)
 
     k = min(max(1, top_k), len(idx_to_class))
     top_probs, top_indices = torch.topk(probs, k=k)
@@ -113,7 +122,7 @@ def predict_pil_image(
 
     gradcam_b64: Optional[str] = None
     if include_gradcam:
-        gradcam_b64 = _render_gradcam_base64(model, image, tensor, image_size)
+        gradcam_b64 = _render_gradcam_base64(model, rgb_image, primary_tensor, image_size)
 
     top_class = predictions[0]["class"]
     top_conf = predictions[0]["confidence"]
@@ -169,7 +178,7 @@ async def predict_endpoint(
     top_k: int = Query(default=3, ge=1, le=15),
     include_gradcam: bool = Query(default=False),
     language: str = Query(default="en", pattern="^(en|hi)$"),
-    use_llm: bool = Query(default=False),
+    use_llm: bool = Query(default=True),
 ) -> Dict[str, Any]:
     """Predict crop disease from an uploaded leaf image."""
     raw_bytes = await file.read()
