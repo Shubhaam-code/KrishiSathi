@@ -80,6 +80,50 @@ def test_all_15_plantvillage_advisories_defined() -> None:
     assert "अगेती झुलसा" in adv_hi["display_name"]
     assert adv_en["is_healthy"] is False
     assert len(adv_en["actions"]) >= 2 and len(adv_hi["actions"]) >= 2
+    assert len(adv_en["why_it_happened"]) > 10 and len(adv_hi["why_it_happened"]) > 10
+    assert len(adv_en["prevention"]) >= 1 and len(adv_hi["prevention"]) >= 1
+
+
+def test_uncertain_leaf_triggers_guard_and_gemini_vision(
+    tmp_path: Path, monkeypatch
+) -> None:
+    ckpt = _create_dummy_checkpoint(tmp_path / "dummy.pt")
+    monkeypatch.setattr(api_module, "DEFAULT_CHECKPOINT", ckpt)
+    monkeypatch.setattr(api_module, "CONFIDENCE_THRESHOLD", 0.9999)
+    api_module.get_model_bundle.cache_clear()
+
+    client = TestClient(api_module.app)
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 64), color=(50, 140, 50)).save(buf, format="PNG")
+    buf.seek(0)
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    res_guard = client.post(
+        "/predict?language=hi",
+        files={"file": ("mango.png", buf, "image/png")},
+    )
+    assert res_guard.status_code == 200
+    assert res_guard.json()["is_uncertain"] is True
+    assert res_guard.json()["advisory"]["source"] == "low_confidence_guard"
+
+    monkeypatch.setattr(
+        "ml.inference.llm_advisor._call_gemini",
+        lambda _p, image=None: (
+            '{"display_name": "Mango — Anthracnose", "is_healthy": false, '
+            '"summary": "Dark spots on mango leaf.", '
+            '"why_it_happened": "High humidity.", '
+            '"actions": ["Prune infected twigs."], '
+            '"prevention": ["Keep canopy open."]}'
+        ),
+    )
+    buf.seek(0)
+    res_vision = client.post(
+        "/predict?language=en",
+        files={"file": ("mango.png", buf, "image/png")},
+    )
+    assert res_vision.status_code == 200
+    assert res_vision.json()["advisory"]["source"] == "gemini_vision"
+    assert res_vision.json()["advisory"]["display_name"] == "Mango — Anthracnose"
 
 
 def test_ask_endpoint_fallback_and_mock_llm(monkeypatch) -> None:

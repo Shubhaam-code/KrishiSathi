@@ -18,8 +18,10 @@ from pydantic import BaseModel, Field
 
 from ml.evaluation.evaluate_model import load_trained_model
 from ml.evaluation.gradcam import compute_gradcam_heatmap
-from ml.inference.llm_advisor import generate_hybrid_advisory
+from ml.inference.llm_advisor import analyze_uncertain_leaf, generate_hybrid_advisory
 from ml.inference.predict import build_inference_transform
+
+CONFIDENCE_THRESHOLD = float(os.getenv("KRISHISATHI_CONF_THRESHOLD", "0.65"))
 
 DEFAULT_CHECKPOINT = Path(
     os.getenv("KRISHISATHI_MODEL_PATH", "ml/models/mobilenetv2_best.pt")
@@ -113,16 +115,23 @@ def predict_pil_image(
     if include_gradcam:
         gradcam_b64 = _render_gradcam_base64(model, image, tensor, image_size)
 
+    top_class = predictions[0]["class"]
+    top_conf = predictions[0]["confidence"]
+    is_uncertain = top_conf < CONFIDENCE_THRESHOLD
+
+    if is_uncertain:
+        advisory = analyze_uncertain_leaf(image, language=language, use_llm=use_llm)
+    else:
+        advisory = generate_hybrid_advisory(
+            top_class, top_conf, language=language, use_llm=use_llm
+        )
+
     return {
-        "predicted_class": predictions[0]["class"],
-        "confidence": predictions[0]["confidence"],
+        "predicted_class": top_class,
+        "confidence": top_conf,
+        "is_uncertain": is_uncertain,
         "top_k": predictions,
-        "advisory": generate_hybrid_advisory(
-            predictions[0]["class"],
-            predictions[0]["confidence"],
-            language=language,
-            use_llm=use_llm,
-        ),
+        "advisory": advisory,
         "gradcam_base64": gradcam_b64,
     }
 

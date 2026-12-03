@@ -192,7 +192,9 @@
         askPlaceholder: "Ask a follow-up question (e.g. when to spray?)...",
         askBtn: "Ask AI",
         whatHappened: "What happened:",
-        whatToDo: "What you should do:",
+        whyHappened: "Why it happened:",
+        whatToDo: "What you should do now:",
+        futurePrevention: "How to prevent it in future:",
         aiTip: "AI Assistant Tip:",
       },
       hi: {
@@ -207,7 +209,9 @@
         askPlaceholder: "कोई और सवाल पूछें (जैसे: स्प्रे कब करें?)...",
         askBtn: "AI से पूछें",
         whatHappened: "क्या हुआ है:",
-        whatToDo: "किसान को अब क्या करना चाहिए:",
+        whyHappened: "यह दिक्कत कैसे हुई:",
+        whatToDo: "अभी क्या करें:",
+        futurePrevention: "आगे इससे कैसे बचें:",
         aiTip: "AI सलाहकार टिप:",
       },
     };
@@ -295,8 +299,13 @@
           adv.display_name || formatLabel(data.predicted_class);
         document.getElementById("predConf").textContent =
           `Confidence: ${(data.confidence * 100).toFixed(2)}%`;
+        const sourceLabels = {
+          gemini_vision: "Gemini Vision AI (Universal Crop)",
+          hybrid_gemini: "Hybrid: Verified + Gemini AI",
+          low_confidence_guard: "Low Confidence Guard",
+        };
         document.getElementById("sourcePill").textContent =
-          adv.source === "hybrid_gemini" ? "Hybrid: Verified + Gemini AI" : "Verified Knowledge Base";
+          sourceLabels[adv.source] || "Verified Knowledge Base";
 
         document.getElementById("topKList").innerHTML = data.top_k.map((item) => {
           const pct = (item.confidence * 100).toFixed(2);
@@ -316,10 +325,15 @@
         const actionsHtml = (adv.actions || [])
           .map((step) => `<li style="margin:4px 0;">${step}</li>`)
           .join("");
+        const prevHtml = (adv.prevention || [])
+          .map((step) => `<li style="margin:4px 0;">${step}</li>`)
+          .join("");
         document.getElementById("advisoryBox").innerHTML = `
           <div><b>${t.whatHappened}</b> ${adv.summary || ""}</div>
+          ${adv.why_it_happened ? `<div style="margin-top:8px;"><b>${t.whyHappened}</b> ${adv.why_it_happened}</div>` : ""}
           <div style="margin-top:8px;"><b>${t.whatToDo}</b></div>
-          <ul style="margin:6px 0 0; padding-left:18px;">${actionsHtml}</ul>`;
+          <ul style="margin:4px 0 0; padding-left:18px;">${actionsHtml}</ul>
+          ${prevHtml ? `<div style="margin-top:8px;"><b>${t.futurePrevention}</b></div><ul style="margin:4px 0 0; padding-left:18px;">${prevHtml}</ul>` : ""}`;
 
         const llmBox = document.getElementById("llmBox");
         if (adv.llm_advice) {
