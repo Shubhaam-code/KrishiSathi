@@ -20,6 +20,7 @@ from ml.evaluation.evaluate_model import load_trained_model
 from ml.evaluation.gradcam import compute_gradcam_heatmap
 from ml.inference.llm_advisor import analyze_uncertain_leaf, generate_hybrid_advisory
 from ml.inference.predict import build_inference_transform
+from ml.preprocessing.image_processing import isolate_leaf_foreground
 
 CONFIDENCE_THRESHOLD = float(os.getenv("KRISHISATHI_CONF_THRESHOLD", "0.65"))
 
@@ -91,14 +92,25 @@ def predict_pil_image(
     language: str = "en",
     use_llm: bool = False,
 ) -> Dict[str, Any]:
-    """Run disease prediction (and optional Grad-CAM) on an in-memory PIL image."""
+    """Run disease prediction with leaf isolation + TTA on an in-memory PIL image."""
     model, idx_to_class, image_size, device = get_model_bundle(str(checkpoint_path))
-    tensor = build_inference_transform(image_size)(image.convert("RGB"))
-    tensor = tensor.unsqueeze(0).to(device)
+    rgb_image = image.convert("RGB")
+    isolated = isolate_leaf_foreground(rgb_image)
+    tf = build_inference_transform(image_size)
+
+    # Test-Time Augmentation: original, isolated leaf, and horizontal flip
+    views = [
+        tf(rgb_image),
+        tf(isolated),
+        tf(isolated.transpose(Image.FLIP_LEFT_RIGHT)),
+    ]
+    batch = torch.stack(views, dim=0).to(device)
 
     with torch.no_grad():
-        logits = model(tensor)
-        probs = torch.softmax(logits, dim=1).squeeze(0)
+        logits = model(batch)
+        probs = torch.softmax(logits, dim=1).mean(dim=0)
+
+    primary_tensor = views[1].unsqueeze(0).to(device)
 
     k = min(max(1, top_k), len(idx_to_class))
     top_probs, top_indices = torch.topk(probs, k=k)
@@ -113,7 +125,7 @@ def predict_pil_image(
 
     gradcam_b64: Optional[str] = None
     if include_gradcam:
-        gradcam_b64 = _render_gradcam_base64(model, image, tensor, image_size)
+        gradcam_b64 = _render_gradcam_base64(model, isolated, primary_tensor, image_size)
 
     top_class = predictions[0]["class"]
     top_conf = predictions[0]["confidence"]

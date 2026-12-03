@@ -60,6 +60,39 @@ def segment_leaf_hsv(
     return segmented, mask
 
 
+def isolate_leaf_foreground(
+    pil_image: Image.Image,
+    bg_color: Tuple[int, int, int] = (180, 180, 180),
+) -> Image.Image:
+    """Crop around the leaf and neutralize cluttered backgrounds for inference.
+
+    Falls back to the original image if the leaf mask is too small (<8%) or
+    already fills almost the entire frame (>88%).
+    """
+    rgb = np.array(pil_image.convert("RGB"))
+    _, mask = segment_leaf_hsv(rgb)
+    coverage = float(np.count_nonzero(mask)) / float(mask.size)
+    if coverage < 0.08 or coverage > 0.88:
+        return pil_image
+
+    ys, xs = np.where(mask > 0)
+    y0, y1 = int(ys.min()), int(ys.max()) + 1
+    x0, x1 = int(xs.min()), int(xs.max()) + 1
+
+    pad_y = max(4, int((y1 - y0) * 0.08))
+    pad_x = max(4, int((x1 - x0) * 0.08))
+    y0 = max(0, y0 - pad_y)
+    x0 = max(0, x0 - pad_x)
+    y1 = min(rgb.shape[0], y1 + pad_y)
+    x1 = min(rgb.shape[1], x1 + pad_x)
+
+    neutral = np.full_like(rgb, bg_color, dtype=np.uint8)
+    mask_3ch = mask[:, :, None] > 0
+    cleaned = np.where(mask_3ch, rgb, neutral)
+    cropped = cleaned[y0:y1, x0:x1]
+    return Image.fromarray(cropped)
+
+
 def normalize_image(
     image: np.ndarray,
     mean: Tuple[float, float, float] = IMAGENET_MEAN,
