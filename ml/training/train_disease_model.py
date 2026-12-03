@@ -47,6 +47,8 @@ class TrainingConfig:
     num_workers: int = 2
     seed: int = 42
     pretrained: bool = True
+    use_class_weights: bool = False
+    label_smoothing: float = 0.0
 
 
 def set_seed(seed: int) -> None:
@@ -247,6 +249,22 @@ def write_metrics_csv(log_path: Path, rows: List[Dict[str, object]]) -> None:
         writer.writerows(rows)
 
 
+def _compute_train_class_weights(
+    dataset: object, num_classes: int
+) -> torch.Tensor:
+    """Compute normalized inverse-frequency class weights from train dataset."""
+    if isinstance(dataset, Subset):
+        base_targets = dataset.dataset.targets  # type: ignore[attr-defined]
+        targets = [base_targets[idx] for idx in dataset.indices]
+    else:
+        targets = dataset.targets  # type: ignore[attr-defined]
+    counts = torch.bincount(
+        torch.tensor(targets, dtype=torch.long), minlength=num_classes
+    ).float()
+    counts = torch.clamp(counts, min=1.0)
+    return counts.sum() / (num_classes * counts)
+
+
 def train_pipeline(config: TrainingConfig) -> Path:
     """Execute full transfer-learning training, validation, and checkpointing."""
     set_seed(config.seed)
@@ -264,7 +282,18 @@ def train_pipeline(config: TrainingConfig) -> Path:
         dropout=config.dropout,
     ).to(device)
 
-    criterion = nn.CrossEntropyLoss()
+    weight_tensor = (
+        _compute_train_class_weights(train_loader.dataset, num_classes).to(device)
+        if config.use_class_weights
+        else None
+    )
+    if weight_tensor is not None:
+        logger.info("Using inverse-frequency class weights for CrossEntropyLoss")
+
+    criterion = nn.CrossEntropyLoss(
+        weight=weight_tensor,
+        label_smoothing=config.label_smoothing,
+    )
     best_val_acc = -1.0
     best_checkpoint_path = config.checkpoint_dir / "mobilenetv2_best.pt"
     last_checkpoint_path = config.checkpoint_dir / "mobilenetv2_last.pt"
@@ -399,6 +428,12 @@ def parse_args() -> TrainingConfig:
         action="store_true",
         help="Disable ImageNet pretrained weights (useful for offline tests).",
     )
+    parser.add_argument(
+        "--use-class-weights",
+        action="store_true",
+        help="Use inverse-frequency class weights in CrossEntropyLoss.",
+    )
+    parser.add_argument("--label-smoothing", type=float, default=0.0)
     args = parser.parse_args()
 
     return TrainingConfig(
@@ -418,6 +453,8 @@ def parse_args() -> TrainingConfig:
         num_workers=args.num_workers,
         seed=args.seed,
         pretrained=not args.no_pretrained,
+        use_class_weights=args.use_class_weights,
+        label_smoothing=args.label_smoothing,
     )
 
 
