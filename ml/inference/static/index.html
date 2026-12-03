@@ -146,7 +146,10 @@
             <span id="predConf" class="conf-pill"></span>
             <span id="sourcePill" class="source-pill"></span>
           </div>
-          <div id="topKList" class="bar-wrap"></div>
+          <details style="margin-top:12px;">
+            <summary id="otherMatchesLbl" class="muted" style="cursor:pointer; font-weight:600;">Other possible matches (Technical)</summary>
+            <div id="topKList" class="bar-wrap"></div>
+          </details>
           <div id="advisoryBox" class="advisory"></div>
           <div id="llmBox" class="llm-box" style="display:none;"></div>
 
@@ -195,6 +198,7 @@
         whyHappened: "Why it happened:",
         whatToDo: "What you should do now:",
         futurePrevention: "How to prevent it in future:",
+        otherMatches: "Other possible matches (Technical)",
         aiTip: "AI Assistant Tip:",
       },
       hi: {
@@ -209,9 +213,10 @@
         askPlaceholder: "कोई और सवाल पूछें (जैसे: स्प्रे कब करें?)...",
         askBtn: "AI से पूछें",
         whatHappened: "क्या हुआ है:",
-        whyHappened: "यह दिक्कत कैसे हुई:",
         whatToDo: "अभी क्या करें:",
+        whyHappened: "यह दिक्कत कैसे हुई:",
         futurePrevention: "आगे इससे कैसे बचें:",
+        otherMatches: "अन्य संभावित विकल्प (Technical)",
         aiTip: "AI सलाहकार टिप:",
       },
     };
@@ -230,6 +235,7 @@
       emptyState.innerHTML = t.empty;
       askInput.placeholder = t.askPlaceholder;
       askBtn.textContent = t.askBtn;
+      document.getElementById("otherMatchesLbl").textContent = t.otherMatches;
       if (selectedFile && lastPrediction) {
         runPrediction();
       }
