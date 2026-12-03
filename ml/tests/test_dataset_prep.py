@@ -6,10 +6,11 @@ from pathlib import Path
 
 from PIL import Image
 
-from ml.data.dataset_loader import create_split_dataloaders
+from ml.data.dataset_loader import compute_class_weights, create_split_dataloaders
 from ml.data.prepare_plantvillage import (
     save_sample_grid,
     split_dataset,
+    verify_image,
     write_dataset_stats,
 )
 
@@ -65,3 +66,25 @@ def test_dataloaders_stats_and_sample_grid(tmp_path: Path) -> None:
     assert len(train_loader.dataset) == 21
     assert len(val_loader.dataset) == 3
     assert len(test_loader.dataset) == 6
+
+
+def test_corrupted_image_filtered_and_class_weights(tmp_path: Path) -> None:
+    source = tmp_path / "raw"
+    splits = tmp_path / "splits"
+    _create_dummy_dataset(source, per_class=10)
+    # Add extra samples to one class for imbalance + 1 corrupted file
+    for idx in range(10, 20):
+        Image.new("RGB", (64, 64), color=(idx * 5, 50, 50)).save(
+            source / "healthy" / f"healthy_{idx}.png"
+        )
+    corrupt_file = source / "healthy" / "corrupt.png"
+    corrupt_file.write_bytes(b"not-a-valid-image")
+
+    assert not verify_image(corrupt_file)
+    stats = split_dataset(source, splits, seed=42, verify=True)
+    assert stats["per_class"]["healthy"]["total"] == 20
+
+    weights = compute_class_weights(splits)
+    assert weights.shape[0] == 3
+    # Majority class ('healthy', index 1 alphabetically) should have lower weight
+    assert weights[1] < weights[0]

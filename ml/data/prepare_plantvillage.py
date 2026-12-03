@@ -48,12 +48,29 @@ def download_plantvillage(target_dir: Path) -> Path:
     return target_dir
 
 
-def _list_images(class_dir: Path) -> List[Path]:
-    return sorted(
+def verify_image(image_path: Path) -> bool:
+    """Return True if ``image_path`` can be opened and decoded as an image."""
+    try:
+        with Image.open(image_path) as img:
+            img.verify()
+        return True
+    except Exception:
+        return False
+
+
+def _list_images(class_dir: Path, verify: bool = False) -> List[Path]:
+    files = sorted(
         p
         for p in class_dir.iterdir()
         if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS
     )
+    if not verify:
+        return files
+    valid = [p for p in files if verify_image(p)]
+    skipped = len(files) - len(valid)
+    if skipped > 0:
+        logger.warning("Skipped %d corrupted images in %s", skipped, class_dir.name)
+    return valid
 
 
 def split_dataset(
@@ -63,6 +80,7 @@ def split_dataset(
     val_ratio: float = 0.15,
     test_ratio: float = 0.15,
     seed: int = 42,
+    verify: bool = False,
 ) -> Dict[str, object]:
     """Create stratified train/val/test (70/15/15) splits from ``source_dir``."""
     total_ratio = train_ratio + val_ratio + test_ratio
@@ -86,7 +104,7 @@ def split_dataset(
     totals = {"train": 0, "val": 0, "test": 0}
 
     for class_dir in class_dirs:
-        images = _list_images(class_dir)
+        images = _list_images(class_dir, verify=verify)
         if not images:
             continue
         rng.shuffle(images)
@@ -201,6 +219,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Download PlantVillage via kagglehub if source-dir is missing.",
     )
+    parser.add_argument(
+        "--verify-images",
+        action="store_true",
+        help="Verify every image with PIL before splitting and skip corrupted files.",
+    )
     return parser.parse_args()
 
 
@@ -216,6 +239,7 @@ if __name__ == "__main__":
         val_ratio=args.val_ratio,
         test_ratio=args.test_ratio,
         seed=args.seed,
+        verify=args.verify_images,
     )
     write_dataset_stats(dataset_stats, args.stats_path)
     save_sample_grid(args.output_dir, args.sample_grid)

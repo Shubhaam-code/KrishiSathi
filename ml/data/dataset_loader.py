@@ -74,3 +74,16 @@ def create_split_dataloaders(
         pin_memory=pin_memory,
     )
     return train_loader, val_loader, test_loader, train_ds.class_to_idx
+
+
+def compute_class_weights(splits_dir: Path = Path("ml/data/splits")) -> torch.Tensor:
+    """Compute normalized inverse-frequency class weights for CrossEntropyLoss."""
+    train_ds = datasets.ImageFolder(splits_dir / "train")
+    counts = torch.bincount(
+        torch.tensor(train_ds.targets, dtype=torch.long),
+        minlength=len(train_ds.classes),
+    ).float()
+    if torch.any(counts == 0):
+        raise ValueError("Cannot compute class weights when a class has zero samples.")
+    weights = counts.sum() / (len(train_ds.classes) * counts)
+    return weights
