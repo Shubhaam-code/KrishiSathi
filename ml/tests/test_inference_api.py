@@ -63,13 +63,59 @@ def test_health_and_predict_endpoints(tmp_path: Path, monkeypatch) -> None:
     assert "advisory" in payload and len(payload["advisory"]["actions"]) >= 1
     assert isinstance(payload["gradcam_base64"], str) and len(payload["gradcam_base64"]) > 20
 
+    buf.seek(0)
+    resp_hi = client.post(
+        "/predict?top_k=2&language=hi&use_llm=false",
+        files={"file": ("leaf.png", buf, "image/png")},
+    )
+    assert resp_hi.status_code == 200
+    assert resp_hi.json()["advisory"]["language"] == "hi"
+
 
 def test_all_15_plantvillage_advisories_defined() -> None:
     assert len(DISEASE_ADVISORIES) == 15
-    adv = get_disease_advisory("Potato___Early_blight")
-    assert "Aloo" in adv["display_name"]
-    assert adv["is_healthy"] is False
-    assert len(adv["actions"]) >= 2
+    adv_en = get_disease_advisory("Potato___Early_blight", language="en")
+    adv_hi = get_disease_advisory("Potato___Early_blight", language="hi")
+    assert "Potato" in adv_en["display_name"]
+    assert "अगेती झुलसा" in adv_hi["display_name"]
+    assert adv_en["is_healthy"] is False
+    assert len(adv_en["actions"]) >= 2 and len(adv_hi["actions"]) >= 2
+
+
+def test_ask_endpoint_fallback_and_mock_llm(monkeypatch) -> None:
+    client = TestClient(api_module.app)
+
+    # Without GEMINI_API_KEY, cleanly falls back to verified KB
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    res_fb = client.post(
+        "/ask",
+        json={
+            "predicted_class": "Potato___Early_blight",
+            "confidence": 0.98,
+            "question": "When should I spray?",
+            "language": "en",
+        },
+    )
+    assert res_fb.status_code == 200
+    assert res_fb.json()["source"] == "verified_kb_fallback"
+
+    # With mocked Gemini call, returns hybrid_gemini response
+    monkeypatch.setattr(
+        "ml.inference.llm_advisor._call_gemini",
+        lambda _prompt: "सुबह या शाम के समय हल्का छिड़काव करें।",
+    )
+    res_llm = client.post(
+        "/ask",
+        json={
+            "predicted_class": "Potato___Early_blight",
+            "confidence": 0.98,
+            "question": "स्प्रे कब करें?",
+            "language": "hi",
+        },
+    )
+    assert res_llm.status_code == 200
+    assert res_llm.json()["source"] == "hybrid_gemini"
+    assert "सुबह" in res_llm.json()["llm_advice"]
 
 
 def test_predict_rejects_invalid_image() -> None:

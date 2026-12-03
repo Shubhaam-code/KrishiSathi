@@ -14,10 +14,11 @@ import torch
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
+from pydantic import BaseModel, Field
 
 from ml.evaluation.evaluate_model import load_trained_model
 from ml.evaluation.gradcam import compute_gradcam_heatmap
-from ml.inference.advisories import get_disease_advisory
+from ml.inference.llm_advisor import generate_hybrid_advisory
 from ml.inference.predict import build_inference_transform
 
 DEFAULT_CHECKPOINT = Path(
@@ -85,6 +86,8 @@ def predict_pil_image(
     checkpoint_path: Path = DEFAULT_CHECKPOINT,
     top_k: int = 3,
     include_gradcam: bool = False,
+    language: str = "en",
+    use_llm: bool = True,
 ) -> Dict[str, Any]:
     """Run disease prediction (and optional Grad-CAM) on an in-memory PIL image."""
     model, idx_to_class, image_size, device = get_model_bundle(str(checkpoint_path))
@@ -114,9 +117,23 @@ def predict_pil_image(
         "predicted_class": predictions[0]["class"],
         "confidence": predictions[0]["confidence"],
         "top_k": predictions,
-        "advisory": get_disease_advisory(predictions[0]["class"]),
+        "advisory": generate_hybrid_advisory(
+            predictions[0]["class"],
+            predictions[0]["confidence"],
+            language=language,
+            use_llm=use_llm,
+        ),
         "gradcam_base64": gradcam_b64,
     }
+
+
+class AskRequest(BaseModel):
+    """Request body for follow-up farmer Q&A."""
+
+    predicted_class: str = Field(..., min_length=1)
+    confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+    question: str = Field(..., min_length=2, max_length=500)
+    language: str = Field(default="en", pattern="^(en|hi)$")
 
 
 @app.get("/", include_in_schema=False)
@@ -142,6 +159,8 @@ async def predict_endpoint(
     file: UploadFile = File(...),
     top_k: int = Query(default=3, ge=1, le=15),
     include_gradcam: bool = Query(default=False),
+    language: str = Query(default="en", pattern="^(en|hi)$"),
+    use_llm: bool = Query(default=True),
 ) -> Dict[str, Any]:
     """Predict crop disease from an uploaded leaf image."""
     raw_bytes = await file.read()
@@ -159,8 +178,22 @@ async def predict_endpoint(
             checkpoint_path=DEFAULT_CHECKPOINT,
             top_k=top_k,
             include_gradcam=include_gradcam,
+            language=language,
+            use_llm=use_llm,
         )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     return {"filename": file.filename, **result}
+
+
+@app.post("/ask")
+def ask_endpoint(payload: AskRequest) -> Dict[str, Any]:
+    """Answer a farmer's follow-up question in English or Hindi."""
+    return generate_hybrid_advisory(
+        class_name=payload.predicted_class,
+        confidence=payload.confidence,
+        language=payload.language,
+        use_llm=True,
+        question=payload.question,
+    )

@@ -17,15 +17,25 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 28px 16px; }
-    .container { max-width: 920px; margin: 0 auto; }
+    .container { max-width: 960px; margin: 0 auto; }
     header {
       display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
     }
-    h1 { margin: 0; font-size: 1.65rem; color: var(--primary-dark); }
-    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.95rem; }
+    h1 { margin: 0; font-size: 1.6rem; color: var(--primary-dark); }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+    .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .lang-toggle {
+      display: inline-flex; border: 1px solid var(--border); border-radius: 999px;
+      background: #fff; overflow: hidden;
+    }
+    .lang-btn {
+      border: none; background: transparent; padding: 6px 12px; margin: 0; width: auto;
+      font-size: 0.85rem; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    .lang-btn.active { background: var(--primary); color: #fff; }
     .badge {
-      padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.84rem; font-weight: 600;
       background: var(--accent-bg); color: var(--primary-dark); border: 1px solid #b9dfc5;
     }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
@@ -35,7 +45,7 @@
       border-radius: 14px; padding: 20px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
     }
     .dropzone {
-      border: 2px dashed #9fc2ab; border-radius: 12px; padding: 24px;
+      border: 2px dashed #9fc2ab; border-radius: 12px; padding: 22px;
       text-align: center; cursor: pointer; background: #fafcf9; transition: 0.2s;
     }
     .dropzone:hover { border-color: var(--primary); background: var(--accent-bg); }
@@ -47,25 +57,42 @@
     }
     .preview-box img { max-width: 100%; max-height: 180px; border-radius: 8px; }
     .preview-label { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
-    button {
+    .primary-btn {
       width: 100%; margin-top: 14px; padding: 12px 16px; border: none; border-radius: 10px;
       background: var(--primary); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer;
     }
-    button:hover { background: var(--primary-dark); }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .result-title { font-size: 1.25rem; font-weight: 700; color: var(--primary-dark); margin: 0; }
+    .primary-btn:hover { background: var(--primary-dark); }
+    .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .result-title { font-size: 1.2rem; font-weight: 700; color: var(--primary-dark); margin: 0; }
+    .pill-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
     .conf-pill {
-      display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 8px;
-      background: var(--accent-bg); color: var(--primary-dark); font-weight: 600; font-size: 0.9rem;
+      display: inline-block; padding: 4px 10px; border-radius: 8px;
+      background: var(--accent-bg); color: var(--primary-dark); font-weight: 600; font-size: 0.85rem;
+    }
+    .source-pill {
+      display: inline-block; padding: 4px 10px; border-radius: 8px;
+      background: #eef2f7; color: #334155; font-weight: 600; font-size: 0.8rem;
     }
     .bar-wrap { margin-top: 14px; }
     .bar-item { margin-bottom: 10px; }
-    .bar-head { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px; }
-    .bar-bg { height: 9px; background: #e9efe7; border-radius: 999px; overflow: hidden; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+    .bar-bg { height: 8px; background: #e9efe7; border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; background: var(--primary); border-radius: 999px; }
     .advisory {
       margin-top: 14px; padding: 12px; border-radius: 10px;
-      background: #f6faf6; border: 1px solid var(--border); font-size: 0.9rem; color: var(--text);
+      background: #f6faf6; border: 1px solid var(--border); font-size: 0.9rem;
+    }
+    .llm-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: #f0f6ff; border: 1px solid #cfe0ff; font-size: 0.88rem;
+    }
+    .ask-row { display: flex; gap: 8px; margin-top: 12px; }
+    .ask-row input {
+      flex: 1; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.9rem;
+    }
+    .ask-row button {
+      padding: 9px 14px; border: none; border-radius: 8px; background: var(--primary);
+      color: #fff; font-weight: 600; cursor: pointer;
     }
     .muted { color: var(--muted); font-size: 0.9rem; }
   </style>
@@ -74,17 +101,23 @@
   <div class="container">
     <header>
       <div>
-        <h1>KrishiSathi AI — Crop Disease Detection</h1>
-        <p class="subtitle">MobileNetV2 Transfer Learning (95.81% Val Accuracy, 15 PlantVillage Classes)</p>
+        <h1 id="appTitle">KrishiSathi AI — Crop Disease Detection</h1>
+        <p id="appSubtitle" class="subtitle">MobileNetV2 Transfer Learning + Hybrid AI Advisory (English &amp; हिंदी)</p>
       </div>
-      <span id="healthBadge" class="badge">Checking model...</span>
+      <div class="controls">
+        <div class="lang-toggle">
+          <button id="btnEn" class="lang-btn active" type="button">English</button>
+          <button id="btnHi" class="lang-btn" type="button">हिंदी</button>
+        </div>
+        <span id="healthBadge" class="badge">Checking model...</span>
+      </div>
     </header>
 
     <div class="grid">
       <div class="card">
         <div id="dropzone" class="dropzone">
-          <strong>Click to upload</strong> or drag &amp; drop a leaf photo
-          <div class="muted" style="margin-top: 6px;">Supports JPG / PNG leaf images</div>
+          <strong id="uploadText">Click to upload</strong> <span id="uploadSub">or drag &amp; drop a leaf photo</span>
+          <div class="muted" style="margin-top: 6px;">JPG / PNG</div>
           <input id="fileInput" type="file" accept="image/*" hidden />
         </div>
 
@@ -92,26 +125,36 @@
           <div class="preview-box">
             <img id="origPreview" alt="" style="display:none;" />
             <span id="origPlaceholder" class="muted">Original Leaf</span>
-            <div class="preview-label">Input Image</div>
+            <div class="preview-label" id="lblInput">Input Image</div>
           </div>
           <div class="preview-box">
             <img id="camPreview" alt="" style="display:none;" />
             <span id="camPlaceholder" class="muted">Grad-CAM Heatmap</span>
-            <div class="preview-label">AI Focus Region</div>
+            <div class="preview-label" id="lblFocus">AI Focus Region</div>
           </div>
         </div>
 
-        <button id="predictBtn" disabled>Analyze Leaf Disease</button>
+        <button id="predictBtn" class="primary-btn" disabled>Analyze Leaf Disease</button>
       </div>
 
       <div class="card">
-        <h2 style="margin-top: 0; font-size: 1.1rem;">Prediction Result</h2>
-        <div id="emptyState" class="muted">Upload a leaf image and click <b>Analyze Leaf Disease</b> to see predictions and Grad-CAM focus.</div>
+        <h2 id="resHeading" style="margin-top: 0; font-size: 1.1rem;">Prediction Result</h2>
+        <div id="emptyState" class="muted">Upload a leaf image and click <b>Analyze Leaf Disease</b> to see predictions and farmer-friendly guidance.</div>
         <div id="resultBox" style="display:none;">
           <p id="predClass" class="result-title"></p>
-          <span id="predConf" class="conf-pill"></span>
+          <div class="pill-row">
+            <span id="predConf" class="conf-pill"></span>
+            <span id="sourcePill" class="source-pill"></span>
+          </div>
           <div id="topKList" class="bar-wrap"></div>
           <div id="advisoryBox" class="advisory"></div>
+          <div id="llmBox" class="llm-box" style="display:none;"></div>
+
+          <div class="ask-row">
+            <input id="askInput" type="text" placeholder="Ask a follow-up question..." />
+            <button id="askBtn" type="button">Ask AI</button>
+          </div>
+          <div id="askAnswer" class="llm-box" style="display:none;"></div>
         </div>
       </div>
     </div>
@@ -128,8 +171,68 @@
     const resultBox = document.getElementById("resultBox");
     const emptyState = document.getElementById("emptyState");
     const healthBadge = document.getElementById("healthBadge");
+    const askInput = document.getElementById("askInput");
+    const askBtn = document.getElementById("askBtn");
+    const askAnswer = document.getElementById("askAnswer");
 
     let selectedFile = null;
+    let currentLang = "en";
+    let lastPrediction = null;
+
+    const UI_TEXT = {
+      en: {
+        title: "KrishiSathi AI — Crop Disease Detection",
+        subtitle: "MobileNetV2 Transfer Learning + Hybrid AI Advisory (English & हिंदी)",
+        uploadText: "Click to upload",
+        uploadSub: "or drag & drop a leaf photo",
+        analyzeBtn: "Analyze Leaf Disease",
+        analyzing: "Analyzing...",
+        resHeading: "Prediction Result",
+        empty: "Upload a leaf image and click <b>Analyze Leaf Disease</b> to see predictions and farmer-friendly guidance.",
+        askPlaceholder: "Ask a follow-up question (e.g. when to spray?)...",
+        askBtn: "Ask AI",
+        whatHappened: "What happened:",
+        whatToDo: "What you should do:",
+        aiTip: "AI Assistant Tip:",
+      },
+      hi: {
+        title: "कृषिसाथी AI — फसल रोग पहचान",
+        subtitle: "MobileNetV2 मॉडल + हाइब्रिड AI सलाह (English & हिंदी)",
+        uploadText: "फोटो चुनें",
+        uploadSub: "या पत्ती की फोटो यहाँ खींचकर छोड़ें",
+        analyzeBtn: "पत्ती की जांच करें",
+        analyzing: "जांच हो रही है...",
+        resHeading: "जांच का परिणाम",
+        empty: "पत्ती की फोटो अपलोड करें और <b>पत्ती की जांच करें</b> दबाएं।",
+        askPlaceholder: "कोई और सवाल पूछें (जैसे: स्प्रे कब करें?)...",
+        askBtn: "AI से पूछें",
+        whatHappened: "क्या हुआ है:",
+        whatToDo: "किसान को अब क्या करना चाहिए:",
+        aiTip: "AI सलाहकार टिप:",
+      },
+    };
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      document.getElementById("btnEn").classList.toggle("active", lang === "en");
+      document.getElementById("btnHi").classList.toggle("active", lang === "hi");
+      const t = UI_TEXT[lang];
+      document.getElementById("appTitle").textContent = t.title;
+      document.getElementById("appSubtitle").textContent = t.subtitle;
+      document.getElementById("uploadText").textContent = t.uploadText;
+      document.getElementById("uploadSub").textContent = t.uploadSub;
+      predictBtn.textContent = t.analyzeBtn;
+      document.getElementById("resHeading").textContent = t.resHeading;
+      emptyState.innerHTML = t.empty;
+      askInput.placeholder = t.askPlaceholder;
+      askBtn.textContent = t.askBtn;
+      if (selectedFile && lastPrediction) {
+        runPrediction();
+      }
+    }
+
+    document.getElementById("btnEn").addEventListener("click", () => applyLanguage("en"));
+    document.getElementById("btnHi").addEventListener("click", () => applyLanguage("hi"));
 
     function formatLabel(raw) {
       return raw.replace(/___/g, " — ").replace(/__/g, " — ").replace(/_/g, " ");
@@ -158,28 +261,32 @@
 
     function handleFile(file) {
       selectedFile = file;
+      lastPrediction = null;
       origPreview.src = URL.createObjectURL(file);
       origPreview.style.display = "block";
       origPlaceholder.style.display = "none";
       camPreview.style.display = "none";
       camPlaceholder.style.display = "inline";
+      askAnswer.style.display = "none";
       predictBtn.disabled = false;
     }
 
-    predictBtn.addEventListener("click", async () => {
+    async function runPrediction() {
       if (!selectedFile) return;
+      const t = UI_TEXT[currentLang];
       predictBtn.disabled = true;
-      predictBtn.textContent = "Analyzing...";
+      predictBtn.textContent = t.analyzing;
 
       try {
         const formData = new FormData();
         formData.append("file", selectedFile);
-        const res = await fetch("/predict?top_k=3&include_gradcam=true", {
-          method: "POST",
-          body: formData,
-        });
+        const res = await fetch(
+          `/predict?top_k=3&include_gradcam=true&language=${currentLang}&use_llm=true`,
+          { method: "POST", body: formData }
+        );
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Prediction failed");
+        lastPrediction = data;
 
         emptyState.style.display = "none";
         resultBox.style.display = "block";
@@ -188,9 +295,10 @@
           adv.display_name || formatLabel(data.predicted_class);
         document.getElementById("predConf").textContent =
           `Confidence: ${(data.confidence * 100).toFixed(2)}%`;
+        document.getElementById("sourcePill").textContent =
+          adv.source === "hybrid_gemini" ? "Hybrid: Verified + Gemini AI" : "Verified Knowledge Base";
 
-        const topKList = document.getElementById("topKList");
-        topKList.innerHTML = data.top_k.map((item) => {
+        document.getElementById("topKList").innerHTML = data.top_k.map((item) => {
           const pct = (item.confidence * 100).toFixed(2);
           return `
             <div class="bar-item">
@@ -209,14 +317,49 @@
           .map((step) => `<li style="margin:4px 0;">${step}</li>`)
           .join("");
         document.getElementById("advisoryBox").innerHTML = `
-          <div><b>Kya hua hai:</b> ${adv.summary || ""}</div>
-          <div style="margin-top:8px;"><b>Kisan ko ab kya karna chahiye:</b></div>
+          <div><b>${t.whatHappened}</b> ${adv.summary || ""}</div>
+          <div style="margin-top:8px;"><b>${t.whatToDo}</b></div>
           <ul style="margin:6px 0 0; padding-left:18px;">${actionsHtml}</ul>`;
+
+        const llmBox = document.getElementById("llmBox");
+        if (adv.llm_advice) {
+          llmBox.style.display = "block";
+          llmBox.innerHTML = `<b>${t.aiTip}</b> ${adv.llm_advice}`;
+        } else {
+          llmBox.style.display = "none";
+        }
       } catch (err) {
         alert(err.message);
       } finally {
         predictBtn.disabled = false;
-        predictBtn.textContent = "Analyze Leaf Disease";
+        predictBtn.textContent = t.analyzeBtn;
+      }
+    }
+
+    predictBtn.addEventListener("click", runPrediction);
+
+    askBtn.addEventListener("click", async () => {
+      const q = askInput.value.trim();
+      if (!q || !lastPrediction) return;
+      askBtn.disabled = true;
+      try {
+        const res = await fetch("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            predicted_class: lastPrediction.predicted_class,
+            confidence: lastPrediction.confidence,
+            question: q,
+            language: currentLang,
+          }),
+        });
+        const data = await res.json();
+        askAnswer.style.display = "block";
+        askAnswer.innerHTML = `<b>${data.source === "hybrid_gemini" ? "Gemini AI:" : "KrishiSathi:"}</b> ${data.llm_advice || data.summary}`;
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        askBtn.disabled = false;
       }
     });
   </script>
