@@ -72,8 +72,10 @@ def test_health_and_predict_endpoints(tmp_path: Path, monkeypatch) -> None:
     assert resp_hi.json()["advisory"]["language"] == "hi"
 
 
-def test_all_15_plantvillage_advisories_defined() -> None:
-    assert len(DISEASE_ADVISORIES) == 15
+def test_all_38_plantvillage_advisories_defined() -> None:
+    assert len(DISEASE_ADVISORIES) == 38
+    assert "Apple___Apple_scab" in DISEASE_ADVISORIES
+    assert "Corn_(maize)___Common_rust_" in DISEASE_ADVISORIES
     adv_en = get_disease_advisory("Potato___Early_blight", language="en")
     adv_hi = get_disease_advisory("Potato___Early_blight", language="hi")
     assert "Potato" in adv_en["display_name"]
@@ -118,7 +120,7 @@ def test_uncertain_leaf_triggers_guard_and_gemini_vision(
     )
     buf.seek(0)
     res_vision = client.post(
-        "/predict?language=en",
+        "/predict?language=en&use_llm=true",
         files={"file": ("mango.png", buf, "image/png")},
     )
     assert res_vision.status_code == 200

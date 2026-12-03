@@ -448,6 +448,127 @@ DISEASE_ADVISORIES: Dict[str, Dict[str, Dict[str, Any]]] = {
 }
 
 
+# Additional 23 classes from the full 38-class PlantVillage dataset (14 crops total)
+EXTRA_PLANTVILLAGE_CLASSES: Dict[str, tuple[str, str, str]] = {
+    "Apple___Apple_scab": ("Apple — Apple Scab", "सेब — एप्पल स्कैब (दाग रोग)", "fungal"),
+    "Apple___Black_rot": ("Apple — Black Rot", "सेब — ब्लैक रॉट (काला सड़न)", "fungal"),
+    "Apple___Cedar_apple_rust": ("Apple — Cedar Apple Rust", "सेब — रस्ट (गेरुआ रोग)", "fungal"),
+    "Apple___healthy": ("Apple — Healthy", "सेब — बिल्कुल स्वस्थ (Healthy)", "healthy"),
+    "Blueberry___healthy": ("Blueberry — Healthy", "ब्लूबेरी — बिल्कुल स्वस्थ (Healthy)", "healthy"),
+    "Cherry_(including_sour)___Powdery_mildew": ("Cherry — Powdery Mildew", "चेरी — चूर्णिल आसिता (सफेद चूर्ण)", "fungal"),
+    "Cherry_(including_sour)___healthy": ("Cherry — Healthy", "चेरी — बिल्कुल स्वस्थ (Healthy)", "healthy"),
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": ("Corn (Maize) — Gray Leaf Spot", "मक्का — ग्रे लीफ स्पॉट (पत्ती धब्बा)", "fungal"),
+    "Corn_(maize)___Common_rust_": ("Corn (Maize) — Common Rust", "मक्का — गेरुआ रोग (Common Rust)", "fungal"),
+    "Corn_(maize)___Northern_Leaf_Blight": ("Corn (Maize) — Northern Leaf Blight", "मक्का — पत्ती झुलसा (Leaf Blight)", "fungal"),
+    "Corn_(maize)___healthy": ("Corn (Maize) — Healthy", "मक्का — बिल्कुल स्वस्थ (Healthy)", "healthy"),
+    "Grape___Black_rot": ("Grape — Black Rot", "अंगूर — ब्लैक रॉट (काला सड़न)", "fungal"),
+    "Grape___Esca_(Black_Measles)": ("Grape — Esca (Black Measles)", "अंगूर — एस्का रोग (काला धब्बा)", "fungal"),
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": ("Grape — Leaf Blight", "अंगूर — पत्ती झुलसा (Leaf Blight)", "fungal"),
+    "Grape___healthy": ("Grape — Healthy", "अंगूर — बिल्कुल स्वस्थ (Healthy)", "healthy"),
+    "Orange___Haunglongbing_(Citrus_greening)": ("Orange — Citrus Greening (HLB)", "संतरा — सिट्रस ग्रीनिंग (पीलापन रोग)", "bacterial"),
+    "Peach___Bacterial_spot": ("Peach — Bacterial Spot", "आड़ू — जीवाणु धब्बा रोग", "bacterial"),
+    "Peach___healthy": ("Peach — Healthy", "आड़ू — बिल्कुल स्वस्थ (Healthy)", "healthy"),
+    "Raspberry___healthy": ("Raspberry — Healthy", "रसभरी — बिल्कुल स्वस्थ (Healthy)", "healthy"),
+    "Soybean___healthy": ("Soybean — Healthy", "सोयाबीन — बिल्कुल स्वस्थ (Healthy)", "healthy"),
+    "Squash___Powdery_mildew": ("Squash — Powdery Mildew", "कद्दू/स्क्वैश — सफेद चूर्ण रोग (Powdery Mildew)", "fungal"),
+    "Strawberry___Leaf_scorch": ("Strawberry — Leaf Scorch", "स्ट्रॉबेरी — पत्ती झुलसा (Leaf Scorch)", "fungal"),
+    "Strawberry___healthy": ("Strawberry — Healthy", "स्ट्रॉबेरी — बिल्कुल स्वस्थ (Healthy)", "healthy"),
+}
+
+for _key, (_en_name, _hi_name, _kind) in EXTRA_PLANTVILLAGE_CLASSES.items():
+    if _kind == "healthy":
+        DISEASE_ADVISORIES[_key] = {
+            "en": {
+                "display_name": _en_name,
+                "summary": "This leaf looks healthy with no visible disease symptoms.",
+                "why_it_happened": "Balanced irrigation, good soil drainage, and proper care are keeping the crop healthy.",
+                "actions": [
+                    "Continue regular watering and balanced fertilization.",
+                    "Inspect leaves weekly for early signs of spots or pests.",
+                ],
+                "prevention": [
+                    "Maintain good plant spacing and keep the field weed-free.",
+                    "Avoid waterlogging during rainy spells.",
+                ],
+            },
+            "hi": {
+                "display_name": _hi_name,
+                "summary": "यह पत्ती बिल्कुल स्वस्थ है और इसमें किसी बीमारी के लक्षण नहीं हैं।",
+                "why_it_happened": "सही सिंचाई, अच्छी जल-निकासी और समय पर देखभाल से फसल स्वस्थ है।",
+                "actions": [
+                    "नियमित सिंचाई और संतुलित खाद जारी रखें।",
+                    "हफ्ते में एक बार पत्तियों की जांच करते रहें।",
+                ],
+                "prevention": [
+                    "पौधों के बीच सही दूरी बनाए रखें और खेत से खरपतवार साफ रखें।",
+                    "बारिश में खेत में पानी जमा न होने दें।",
+                ],
+            },
+        }
+    elif _kind == "bacterial":
+        DISEASE_ADVISORIES[_key] = {
+            "en": {
+                "display_name": _en_name,
+                "summary": "Bacterial or vector-borne infection symptoms are visible on the leaf.",
+                "why_it_happened": "Bacteria/vectors spread via sap-sucking insects, splashing water, or infected tools.",
+                "actions": [
+                    "Prune and destroy infected twigs/leaves away from the orchard or field.",
+                    "Control sap-sucking insects (psyllids/aphids) using Neem oil or expert-recommended spray.",
+                    "Consult your local agricultural officer for targeted treatment.",
+                ],
+                "prevention": [
+                    "Always plant certified disease-free saplings and sanitize pruning tools.",
+                    "Monitor insect vectors regularly using sticky traps.",
+                ],
+            },
+            "hi": {
+                "display_name": _hi_name,
+                "summary": "पत्ती पर बैक्टीरिया या रस चूसने वाले कीटों से फैलने वाली बीमारी के लक्षण दिख रहे हैं।",
+                "why_it_happened": "यह रोग रस चूसने वाले कीड़ों, बारिश के छींटों या गंदे औजारों से स्वस्थ पौधों में फैलता है।",
+                "actions": [
+                    "संक्रमित टहनियों और पत्तियों को काटकर खेत/बाग से बाहर नष्ट करें।",
+                    "रस चूसने वाले कीड़ों को रोकने के लिए नीम तेल या कृषि सलाह से उचित स्प्रे करें।",
+                    "सही उपचार के लिए नजदीकी कृषि अधिकारी से सलाह लें।",
+                ],
+                "prevention": [
+                    "हमेशा प्रमाणित रोग-मुक्त पौधे ही लगाएं और कटाई के औजार साफ रखें।",
+                    "खेत में पीले चिपचिपे जाल (sticky traps) लगाकर कीटों पर नजर रखें।",
+                ],
+            },
+        }
+    else:
+        DISEASE_ADVISORIES[_key] = {
+            "en": {
+                "display_name": _en_name,
+                "summary": "Fungal spots, blight, or powdery mildew symptoms detected on the leaf.",
+                "why_it_happened": "High humidity, poor airflow, or leftover crop debris allows fungal spores to grow on leaves.",
+                "actions": [
+                    "Remove and destroy heavily infected leaves away from the field.",
+                    "Avoid overhead watering so leaves stay dry.",
+                    "Consult a local agri-expert for an appropriate fungicide spray.",
+                ],
+                "prevention": [
+                    "Prune dense branches/leaves for sunlight and airflow, and clear fallen leaves.",
+                    "Use resistant varieties and practice crop rotation.",
+                ],
+            },
+            "hi": {
+                "display_name": _hi_name,
+                "summary": "पत्ती पर फफूंद (fungal) के धब्बे, झुलसा या सफेद चूर्ण जैसे लक्षण दिख रहे हैं।",
+                "why_it_happened": "ज़्यादा नमी, हवा की कमी या पुरानी गिरी हुई पत्तियों से फफूंद के कण फसल पर फैलते हैं।",
+                "actions": [
+                    "ज़्यादा खराब पत्तियों को तोड़कर खेत से दूर नष्ट कर दें।",
+                    "ऊपर से पानी न डालें; केवल जड़ों के पास सिंचाई करें।",
+                    "कृषि विशेषज्ञ की सलाह से उपयुक्त फफूंदनाशी (fungicide) का छिड़काव करें।",
+                ],
+                "prevention": [
+                    "पौधों में हवा और धूप के लिए छंटाई करें और गिरी हुई पत्तियां साफ रखें।",
+                    "रोग-रोधी किस्में चुनें और फसल चक्र अपनाएं।",
+                ],
+            },
+        }
+
+
 def get_disease_advisory(
     class_name: str, language: str = "en"
 ) -> Dict[str, Any]:

@@ -89,7 +89,7 @@ def predict_pil_image(
     top_k: int = 3,
     include_gradcam: bool = False,
     language: str = "en",
-    use_llm: bool = True,
+    use_llm: bool = False,
 ) -> Dict[str, Any]:
     """Run disease prediction (and optional Grad-CAM) on an in-memory PIL image."""
     model, idx_to_class, image_size, device = get_model_bundle(str(checkpoint_path))
@@ -169,7 +169,7 @@ async def predict_endpoint(
     top_k: int = Query(default=3, ge=1, le=15),
     include_gradcam: bool = Query(default=False),
     language: str = Query(default="en", pattern="^(en|hi)$"),
-    use_llm: bool = Query(default=True),
+    use_llm: bool = Query(default=False),
 ) -> Dict[str, Any]:
     """Predict crop disease from an uploaded leaf image."""
     raw_bytes = await file.read()
