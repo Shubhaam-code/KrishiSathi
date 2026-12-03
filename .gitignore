@@ -36,3 +36,13 @@ build/
 tmp/
 temp/
 *.tmp
+
+# Python & ML artifacts
+__pycache__/
+*.py[cod]
+ml/models/*.pt
+ml/models/*.pth
+ml/models/*.keras
+ml/models/*.h5
+ml/logs/
+ml/data/
