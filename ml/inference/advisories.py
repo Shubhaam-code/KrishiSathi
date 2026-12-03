@@ -591,20 +591,55 @@ def get_disease_advisory(
 
     readable = class_name.replace("___", " — ").replace("__", " — ").replace("_", " ")
     if lang == "hi":
+        if is_healthy:
+            return {
+                "display_name": readable,
+                "is_healthy": True,
+                "summary": "यह पत्ती बिल्कुल स्वस्थ है और इसमें किसी बीमारी के लक्षण नहीं दिख रहे हैं।",
+                "why_it_happened": "सही सिंचाई, अच्छी जल-निकासी और समय पर देखभाल से फसल स्वस्थ है।",
+                "actions": [
+                    "नियमित सिंचाई और संतुलित खाद जारी रखें।",
+                    "हफ्ते में एक बार पत्तियों के नीचे कीड़े या धब्बे चेक करते रहें।",
+                ],
+                "prevention": [
+                    "पौधों के बीच सही दूरी बनाए रखें और खेत से खरपतवार साफ रखें।",
+                    "बारिश में खेत में पानी जमा न होने दें।",
+                ],
+                "language": lang,
+                "source": "verified_kb",
+            }
         return {
             "display_name": readable,
-            "is_healthy": is_healthy,
-            "summary": "पत्ती की जांच पूरी हो गई है।",
+            "is_healthy": False,
+            "summary": "पत्ती की जांच में संभावित रोग के लक्षण दिखे हैं।",
             "why_it_happened": "अधिक नमी, मौसम में बदलाव या कीट/फफूंद के कारण लक्षण दिख सकते हैं।",
             "actions": ["प्रभावित पत्तियों को अलग करें और नजदीकी कृषि केंद्र से सलाह लें।"],
             "prevention": ["खेत की साफ-सफाई, सही सिंचाई और फसल चक्र अपनाएं।"],
             "language": lang,
             "source": "verified_kb",
         }
+
+    if is_healthy:
+        return {
+            "display_name": readable,
+            "is_healthy": True,
+            "summary": "This leaf appears healthy with no visible disease symptoms.",
+            "why_it_happened": "Balanced irrigation, good soil drainage, and proper care are keeping the plant healthy.",
+            "actions": [
+                "Continue regular watering and balanced fertilization.",
+                "Inspect leaves weekly for early signs of spots or pests.",
+            ],
+            "prevention": [
+                "Maintain good plant spacing and keep the field weed-free.",
+                "Avoid waterlogging during rainy spells.",
+            ],
+            "language": lang,
+            "source": "verified_kb",
+        }
     return {
         "display_name": readable,
-        "is_healthy": is_healthy,
-        "summary": "Leaf inspection completed.",
+        "is_healthy": False,
+        "summary": "Leaf inspection detected potential stress or disease symptoms.",
         "why_it_happened": "Environmental humidity, weather shifts, or pest/fungal exposure can trigger leaf stress.",
         "actions": ["Isolate affected leaves and consult your local agricultural center."],
         "prevention": ["Maintain field hygiene, root-level watering, and crop rotation."],
