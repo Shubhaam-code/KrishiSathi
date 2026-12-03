@@ -62,25 +62,35 @@ def segment_leaf_hsv(
 
 def isolate_leaf_foreground(
     pil_image: Image.Image,
-    bg_color: Tuple[int, int, int] = (180, 180, 180),
+    bg_color: Tuple[int, int, int] = (210, 210, 210),
 ) -> Image.Image:
-    """Crop around the leaf and neutralize cluttered backgrounds for inference.
+    """Isolate the main leaf contour and neutralize outdoor backgrounds for inference.
 
-    Falls back to the original image if the leaf mask is too small (<8%) or
-    already fills almost the entire frame (>88%).
+    Uses a green/yellow-green HSV range, keeps only the largest connected leaf
+    region so soil/shadow specks are removed, and fills the background with a
+    neutral tone matching lab-captured training datasets.
     """
     rgb = np.array(pil_image.convert("RGB"))
-    _, mask = segment_leaf_hsv(rgb)
+    _, mask = segment_leaf_hsv(
+        rgb, lower_hsv=(25, 35, 25), upper_hsv=(95, 255, 255)
+    )
+
+    num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    if num_labels > 1:
+        # Label 0 is background; keep only the largest foreground component
+        largest_label = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+        mask = np.where(labels == largest_label, np.uint8(255), np.uint8(0))
+
     coverage = float(np.count_nonzero(mask)) / float(mask.size)
-    if coverage < 0.08 or coverage > 0.88:
+    if coverage < 0.06 or coverage > 0.88:
         return pil_image
 
     ys, xs = np.where(mask > 0)
     y0, y1 = int(ys.min()), int(ys.max()) + 1
     x0, x1 = int(xs.min()), int(xs.max()) + 1
 
-    pad_y = max(4, int((y1 - y0) * 0.08))
-    pad_x = max(4, int((x1 - x0) * 0.08))
+    pad_y = max(4, int((y1 - y0) * 0.10))
+    pad_x = max(4, int((x1 - x0) * 0.10))
     y0 = max(0, y0 - pad_y)
     x0 = max(0, x0 - pad_x)
     y1 = min(rgb.shape[0], y1 + pad_y)
