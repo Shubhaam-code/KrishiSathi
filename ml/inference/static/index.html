@@ -102,7 +102,6 @@
     <header>
       <div>
         <h1 id="appTitle">KrishiSathi AI — Crop Disease Detection</h1>
-        <p id="appSubtitle" class="subtitle">MobileNetV2 Transfer Learning + Hybrid AI Advisory (English &amp; हिंदी)</p>
       </div>
       <div class="controls">
         <div class="lang-toggle">
@@ -184,7 +183,6 @@
     const UI_TEXT = {
       en: {
         title: "KrishiSathi AI — Crop Disease Detection",
-        subtitle: "MobileNetV2 Transfer Learning + Hybrid AI Advisory (English & हिंदी)",
         uploadText: "Click to upload",
         uploadSub: "or drag & drop a leaf photo",
         analyzeBtn: "Analyze Leaf Disease",
@@ -216,7 +214,6 @@
       },
       hi: {
         title: "कृषिसाथी AI — फसल रोग पहचान",
-        subtitle: "MobileNetV2 मॉडल + कृषिसाथी AI सलाह (English & हिंदी)",
         uploadText: "फोटो चुनें",
         uploadSub: "या पत्ती की फोटो यहाँ खींचकर छोड़ें",
         analyzeBtn: "पत्ती की जांच करें",
@@ -254,7 +251,6 @@
       document.getElementById("btnHi").classList.toggle("active", lang === "hi");
       const t = UI_TEXT[lang];
       document.getElementById("appTitle").textContent = t.title;
-      document.getElementById("appSubtitle").textContent = t.subtitle;
       document.getElementById("uploadText").textContent = t.uploadText;
       document.getElementById("uploadSub").textContent = t.uploadSub;
       predictBtn.textContent = t.analyzeBtn;
