@@ -38,6 +38,10 @@ def test_health_and_predict_endpoints(tmp_path: Path, monkeypatch) -> None:
 
     client = TestClient(api_module.app)
 
+    ui_res = client.get("/")
+    assert ui_res.status_code == 200
+    assert "KrishiSathi AI" in ui_res.text
+
     health = client.get("/health")
     assert health.status_code == 200
     assert health.json()["status"] == "ok"
@@ -48,13 +52,14 @@ def test_health_and_predict_endpoints(tmp_path: Path, monkeypatch) -> None:
     buf.seek(0)
 
     resp = client.post(
-        "/predict?top_k=2",
+        "/predict?top_k=2&include_gradcam=true",
         files={"file": ("leaf.png", buf, "image/png")},
     )
     assert resp.status_code == 200
     payload = resp.json()
     assert payload["predicted_class"] in {"healthy", "diseased"}
     assert len(payload["top_k"]) == 2
+    assert isinstance(payload["gradcam_base64"], str) and len(payload["gradcam_base64"]) > 20
 
 
 def test_predict_rejects_invalid_image() -> None:

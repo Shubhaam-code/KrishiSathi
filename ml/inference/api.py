@@ -1,27 +1,32 @@
-"""FastAPI service for MobileNetV2 crop disease prediction."""
+"""FastAPI service and demo UI for MobileNetV2 crop disease prediction."""
 
 from __future__ import annotations
 
+import base64
 import io
 import os
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
+import numpy as np
 import torch
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
 
 from ml.evaluation.evaluate_model import load_trained_model
+from ml.evaluation.gradcam import compute_gradcam_heatmap
 from ml.inference.predict import build_inference_transform
 
 DEFAULT_CHECKPOINT = Path(
     os.getenv("KRISHISATHI_MODEL_PATH", "ml/models/mobilenetv2_best.pt")
 )
+STATIC_INDEX = Path(__file__).parent / "static" / "index.html"
 
 app = FastAPI(
     title="KrishiSathi Disease Detection API",
-    description="MobileNetV2 inference API for crop leaf disease classification.",
+    description="MobileNetV2 inference API and demo UI for crop leaf disease classification.",
     version="1.0.0",
 )
 
@@ -42,12 +47,45 @@ def get_model_bundle(
     return model, idx_to_class, image_size, device
 
 
+def _render_gradcam_base64(
+    model: torch.nn.Module,
+    image: Image.Image,
+    tensor: torch.Tensor,
+    image_size: int,
+) -> str:
+    """Render a jet Grad-CAM overlay on the resized leaf image as base64 PNG."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    heatmap, _, _ = compute_gradcam_heatmap(model, tensor)
+    heatmap_resized = (
+        np.array(
+            Image.fromarray((heatmap * 255).astype(np.uint8)).resize(
+                (image_size, image_size), resample=Image.BILINEAR
+            )
+        )
+        / 255.0
+    )
+
+    orig = np.array(image.convert("RGB").resize((image_size, image_size))) / 255.0
+    colored_map = plt.get_cmap("jet")(heatmap_resized)[:, :, :3]
+    blended = np.clip(0.58 * orig + 0.42 * colored_map, 0.0, 1.0)
+    overlay_img = Image.fromarray((blended * 255).astype(np.uint8))
+
+    buf = io.BytesIO()
+    overlay_img.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
 def predict_pil_image(
     image: Image.Image,
     checkpoint_path: Path = DEFAULT_CHECKPOINT,
     top_k: int = 3,
+    include_gradcam: bool = False,
 ) -> Dict[str, Any]:
-    """Run disease prediction on an in-memory PIL image."""
+    """Run disease prediction (and optional Grad-CAM) on an in-memory PIL image."""
     model, idx_to_class, image_size, device = get_model_bundle(str(checkpoint_path))
     tensor = build_inference_transform(image_size)(image.convert("RGB"))
     tensor = tensor.unsqueeze(0).to(device)
@@ -66,11 +104,25 @@ def predict_pil_image(
         }
         for prob, idx in zip(top_probs.cpu(), top_indices.cpu())
     ]
+
+    gradcam_b64: Optional[str] = None
+    if include_gradcam:
+        gradcam_b64 = _render_gradcam_base64(model, image, tensor, image_size)
+
     return {
         "predicted_class": predictions[0]["class"],
         "confidence": predictions[0]["confidence"],
         "top_k": predictions,
+        "gradcam_base64": gradcam_b64,
     }
+
+
+@app.get("/", include_in_schema=False)
+def demo_ui() -> FileResponse:
+    """Serve the interactive KrishiSathi disease detection demo page."""
+    if not STATIC_INDEX.is_file():
+        raise HTTPException(status_code=404, detail="Demo UI not found.")
+    return FileResponse(STATIC_INDEX)
 
 
 @app.get("/health")
@@ -87,6 +139,7 @@ def health_check() -> Dict[str, Any]:
 async def predict_endpoint(
     file: UploadFile = File(...),
     top_k: int = Query(default=3, ge=1, le=15),
+    include_gradcam: bool = Query(default=False),
 ) -> Dict[str, Any]:
     """Predict crop disease from an uploaded leaf image."""
     raw_bytes = await file.read()
@@ -99,7 +152,12 @@ async def predict_endpoint(
         raise HTTPException(status_code=400, detail="Invalid image file.") from exc
 
     try:
-        result = predict_pil_image(image, checkpoint_path=DEFAULT_CHECKPOINT, top_k=top_k)
+        result = predict_pil_image(
+            image,
+            checkpoint_path=DEFAULT_CHECKPOINT,
+            top_k=top_k,
+            include_gradcam=include_gradcam,
+        )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
