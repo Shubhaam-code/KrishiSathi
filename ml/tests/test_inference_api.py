@@ -11,6 +11,7 @@ from PIL import Image
 from torchvision import models
 
 import ml.inference.api as api_module
+from ml.inference.advisories import DISEASE_ADVISORIES, get_disease_advisory
 
 
 def _create_dummy_checkpoint(path: Path) -> Path:
@@ -59,7 +60,16 @@ def test_health_and_predict_endpoints(tmp_path: Path, monkeypatch) -> None:
     payload = resp.json()
     assert payload["predicted_class"] in {"healthy", "diseased"}
     assert len(payload["top_k"]) == 2
+    assert "advisory" in payload and len(payload["advisory"]["actions"]) >= 1
     assert isinstance(payload["gradcam_base64"], str) and len(payload["gradcam_base64"]) > 20
+
+
+def test_all_15_plantvillage_advisories_defined() -> None:
+    assert len(DISEASE_ADVISORIES) == 15
+    adv = get_disease_advisory("Potato___Early_blight")
+    assert "Aloo" in adv["display_name"]
+    assert adv["is_healthy"] is False
+    assert len(adv["actions"]) >= 2
 
 
 def test_predict_rejects_invalid_image() -> None:

@@ -183,7 +183,9 @@
 
         emptyState.style.display = "none";
         resultBox.style.display = "block";
-        document.getElementById("predClass").textContent = formatLabel(data.predicted_class);
+        const adv = data.advisory || {};
+        document.getElementById("predClass").textContent =
+          adv.display_name || formatLabel(data.predicted_class);
         document.getElementById("predConf").textContent =
           `Confidence: ${(data.confidence * 100).toFixed(2)}%`;
 
@@ -203,10 +205,13 @@
           camPlaceholder.style.display = "none";
         }
 
-        const isHealthy = data.predicted_class.toLowerCase().includes("healthy");
-        document.getElementById("advisoryBox").innerHTML = isHealthy
-          ? "<b>Status:</b> Leaf appears healthy. Continue regular irrigation and routine monitoring."
-          : "<b>Advisory:</b> Disease symptoms detected. Isolate affected leaves, avoid overhead watering, and consult local agri-advisory for targeted treatment.";
+        const actionsHtml = (adv.actions || [])
+          .map((step) => `<li style="margin:4px 0;">${step}</li>`)
+          .join("");
+        document.getElementById("advisoryBox").innerHTML = `
+          <div><b>Kya hua hai:</b> ${adv.summary || ""}</div>
+          <div style="margin-top:8px;"><b>Kisan ko ab kya karna chahiye:</b></div>
+          <ul style="margin:6px 0 0; padding-left:18px;">${actionsHtml}</ul>`;
       } catch (err) {
         alert(err.message);
       } finally {

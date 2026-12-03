@@ -17,6 +17,7 @@ from PIL import Image, UnidentifiedImageError
 
 from ml.evaluation.evaluate_model import load_trained_model
 from ml.evaluation.gradcam import compute_gradcam_heatmap
+from ml.inference.advisories import get_disease_advisory
 from ml.inference.predict import build_inference_transform
 
 DEFAULT_CHECKPOINT = Path(
@@ -113,6 +114,7 @@ def predict_pil_image(
         "predicted_class": predictions[0]["class"],
         "confidence": predictions[0]["confidence"],
         "top_k": predictions,
+        "advisory": get_disease_advisory(predictions[0]["class"]),
         "gradcam_base64": gradcam_b64,
     }
 
