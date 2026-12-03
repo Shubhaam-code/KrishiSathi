@@ -144,7 +144,6 @@
           <p id="predClass" class="result-title"></p>
           <div class="pill-row">
             <span id="predConf" class="conf-pill"></span>
-            <span id="sourcePill" class="source-pill"></span>
           </div>
           <details style="margin-top:12px;">
             <summary id="otherMatchesLbl" class="muted" style="cursor:pointer; font-weight:600;">Other possible matches (Technical)</summary>
@@ -341,13 +340,6 @@
           adv.source === "gemini_vision"
             ? t.aiVerified
             : `${t.confPrefix}: ${(data.confidence * 100).toFixed(2)}%`;
-        const sourceLabels = {
-          gemini_vision: t.srcVision,
-          hybrid_gemini: t.srcHybrid,
-          low_confidence_guard: t.srcGuard,
-        };
-        document.getElementById("sourcePill").textContent =
-          sourceLabels[adv.source] || t.srcKb;
 
         document.getElementById("topKList").innerHTML = data.top_k.map((item) => {
           const pct = (item.confidence * 100).toFixed(2);
