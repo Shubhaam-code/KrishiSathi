@@ -50,6 +50,19 @@ KrishiSathi/
    python -m pytest ml/tests -v
    ```
 
+## Team & Individual Progress Reports
+
+Click any team member's progress file below to view their weekly updates:
+
+| Team Member | Registration No. | Role | Progress Report |
+| --- | --- | --- | --- |
+| **Nayansi Anand** | 24MEI10051 | Literature Review & Documentation Lead | [View Progress](./progress-reports/NAYANSI_ANAND.md) |
+| **Alok Nath Singh** | 24BCE10653 | Testing & Analytics Lead | [View Progress](./progress-reports/ALOK_NATH_SINGH.md) |
+| **Sudhanshu Singh** | 24BCY10410 | Security & DevOps Lead | [View Progress](./progress-reports/SUDHANSHU_SINGH.md) |
+| **Shivam Singh** | 24BCE11052 | Backend Architecture & API Development Lead | [View Progress](./progress-reports/SHIVAM_SINGH.md) |
+| **Amrit Raj Singh** | 24BCE10499 | Market Intelligence & Data Analytics Lead | [View Progress](./progress-reports/AMRIT_RAJ_SINGH.md) |
+| **Shubham Narayan** | 24BCE10894 | Machine Learning & Computer Vision Lead | [View Progress](./progress-reports/SHUBHAM_NARAYAN.md) |
+
 ## Contributing
 Contributions are welcome! Please feel free to submit a Pull Request.
 
