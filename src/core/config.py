@@ -1,0 +1,52 @@
+"""Application settings loaded from environment variables."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import List
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Runtime configuration for the KrishiSathi FastAPI backend."""
+
+    app_name: str = Field(default="KrishiSathi Backend API")
+    app_description: str = Field(
+        default=(
+            "Modular RESTful backend API for KrishiSathi AI — connecting crop disease "
+            "detection, soil analysis, market intelligence, and farmer advisory modules."
+        )
+    )
+    app_version: str = Field(default="0.1.0")
+    environment: str = Field(default="development")
+    debug: bool = Field(default=True)
+
+    api_v1_prefix: str = Field(default="/api/v1")
+    docs_url: str = Field(default="/docs")
+    redoc_url: str = Field(default="/redoc")
+    openapi_url: str = Field(default="/openapi.json")
+
+    cors_origins: List[str] = Field(
+        default_factory=lambda: [
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+        ]
+    )
+    log_level: str = Field(default="INFO")
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return a cached Settings instance."""
+    return Settings()
