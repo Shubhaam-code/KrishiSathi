@@ -38,6 +38,19 @@
       padding: 6px 12px; border-radius: 999px; font-size: 0.84rem; font-weight: 600;
       background: var(--accent-bg); color: var(--primary-dark); border: 1px solid #b9dfc5;
     }
+    .tab-bar {
+      display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;
+    }
+    .mode-tab {
+      flex: 1; min-width: 180px; padding: 12px 16px; border-radius: 12px;
+      border: 1px solid var(--border); background: #fff; color: var(--muted);
+      font-size: 0.98rem; font-weight: 700; cursor: pointer; text-align: center;
+      transition: 0.2s;
+    }
+    .mode-tab.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(27, 107, 58, 0.2);
+    }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     @media (max-width: 740px) { .grid { grid-template-columns: 1fr; } }
     .card {
@@ -105,16 +118,17 @@
       </div>
       <div class="controls">
         <div class="lang-toggle">
-          <button id="btnLeaf" class="lang-btn active" type="button">Leaf Disease</button>
-          <button id="btnSoil" class="lang-btn" type="button">Indian Soil</button>
-        </div>
-        <div class="lang-toggle">
           <button id="btnEn" class="lang-btn active" type="button">English</button>
           <button id="btnHi" class="lang-btn" type="button">हिंदी</button>
         </div>
         <span id="healthBadge" class="badge">Checking model...</span>
       </div>
     </header>
+
+    <div class="tab-bar">
+      <button id="btnLeaf" class="mode-tab active" type="button">Leaf Disease Detection</button>
+      <button id="btnSoil" class="mode-tab" type="button">Indian Soil Analysis</button>
+    </div>
 
     <div class="grid">
       <div class="card">
@@ -189,18 +203,23 @@
       en: {
         title: "KrishiSathi AI — Crop Disease Detection",
         uploadText: "Click to upload",
-        uploadSub: "or drag & drop a leaf photo",
-        analyzeBtn: "Analyze Leaf Disease",
+        uploadSubLeaf: "or drag & drop a leaf photo",
+        uploadSubSoil: "or drag & drop a soil photo",
+        analyzeBtnLeaf: "Analyze Leaf Disease",
+        analyzeBtnSoil: "Analyze Soil Type",
         analyzing: "Analyzing...",
         resHeading: "Prediction Result",
-        empty: "Upload a leaf image and click <b>Analyze Leaf Disease</b> to see predictions and farmer-friendly guidance.",
+        emptyLeaf: "Upload a leaf image and click <b>Analyze Leaf Disease</b> to see predictions and farmer-friendly guidance.",
+        emptySoil: "Upload a soil image and click <b>Analyze Soil Type</b> to identify Indian soil type and best crops.",
         askPlaceholder: "Ask a follow-up question (e.g. when to spray?)...",
         askBtn: "Ask AI",
-        origPlaceholder: "Original Leaf",
+        origPlaceholder: "Original Image",
         camPlaceholder: "Grad-CAM Heatmap",
         lblInput: "Input Image",
         lblFocus: "AI Focus Region",
-        modelReady: "Model Ready (Online)",
+        modelReady: "Leaf Model Ready",
+        soilReady: "Soil Model Ready",
+        soilPending: "Soil Model Pending",
         modelMissing: "Checkpoint Missing",
         apiOffline: "API Offline",
         confPrefix: "Confidence",
@@ -218,24 +237,29 @@
         otherMatches: "Other possible matches (Technical)",
         aiTip: "KrishiSathi AI Tip:",
         aiReplyLabel: "KrishiSathi AI:",
-        modeLeaf: "Leaf Disease",
-        modeSoil: "Indian Soil",
+        modeLeaf: "Leaf Disease Detection",
+        modeSoil: "Indian Soil Analysis",
       },
       hi: {
         title: "कृषिसाथी AI — फसल रोग पहचान",
         uploadText: "फोटो चुनें",
-        uploadSub: "या पत्ती / मिट्टी की फोटो यहाँ खींचकर छोड़ें",
-        analyzeBtn: "पत्ती / मिट्टी की जांच करें",
+        uploadSubLeaf: "या पत्ती की फोटो यहाँ खींचकर छोड़ें",
+        uploadSubSoil: "या मिट्टी की फोटो यहाँ खींचकर छोड़ें",
+        analyzeBtnLeaf: "पत्ती की जांच करें",
+        analyzeBtnSoil: "मिट्टी की जांच करें",
         analyzing: "जांच हो रही है...",
         resHeading: "जांच का परिणाम",
-        empty: "पत्ती या मिट्टी की फोटो अपलोड करें और <b>पत्ती / मिट्टी की जांच करें</b> दबाएं।",
+        emptyLeaf: "पत्ती की फोटो अपलोड करें और <b>पत्ती की जांच करें</b> दबाएं।",
+        emptySoil: "मिट्टी की फोटो अपलोड करें और <b>मिट्टी की जांच करें</b> दबाएं।",
         askPlaceholder: "कोई और सवाल पूछें (जैसे: स्प्रे कब करें?)...",
         askBtn: "AI से पूछें",
         origPlaceholder: "असली फोटो",
         camPlaceholder: "Grad-CAM हीटमैप",
         lblInput: "अपलोड की गई फोटो",
         lblFocus: "AI फोकस क्षेत्र",
-        modelReady: "मॉडल तैयार है (Online)",
+        modelReady: "पत्ती मॉडल तैयार है",
+        soilReady: "मिट्टी मॉडल तैयार है",
+        soilPending: "मिट्टी मॉडल ट्रेन नहीं हुआ",
         modelMissing: "मॉडल फ़ाइल नहीं मिली",
         apiOffline: "API ऑफ़लाइन",
         confPrefix: "विश्वास (Confidence)",
@@ -253,10 +277,18 @@
         otherMatches: "अन्य संभावित विकल्प (Technical)",
         aiTip: "कृषिसाथी AI सलाह:",
         aiReplyLabel: "कृषिसाथी AI:",
-        modeLeaf: "पत्ती रोग",
+        modeLeaf: "पत्ती रोग जांच",
         modeSoil: "मिट्टी जांच",
       },
     };
+
+    function refreshModeLabels() {
+      const t = UI_TEXT[currentLang];
+      const isSoil = currentMode === "soil";
+      document.getElementById("uploadSub").textContent = isSoil ? t.uploadSubSoil : t.uploadSubLeaf;
+      predictBtn.textContent = isSoil ? t.analyzeBtnSoil : t.analyzeBtnLeaf;
+      emptyState.innerHTML = isSoil ? t.emptySoil : t.emptyLeaf;
+    }
 
     function applyLanguage(lang) {
       currentLang = lang;
@@ -265,10 +297,7 @@
       const t = UI_TEXT[lang];
       document.getElementById("appTitle").textContent = t.title;
       document.getElementById("uploadText").textContent = t.uploadText;
-      document.getElementById("uploadSub").textContent = t.uploadSub;
-      predictBtn.textContent = t.analyzeBtn;
       document.getElementById("resHeading").textContent = t.resHeading;
-      emptyState.innerHTML = t.empty;
       askInput.placeholder = t.askPlaceholder;
       askBtn.textContent = t.askBtn;
       document.getElementById("otherMatchesLbl").textContent = t.otherMatches;
@@ -278,6 +307,7 @@
       document.getElementById("lblFocus").textContent = t.lblFocus;
       document.getElementById("btnLeaf").textContent = t.modeLeaf;
       document.getElementById("btnSoil").textContent = t.modeSoil;
+      refreshModeLabels();
       checkHealth();
       if (selectedFile && lastPrediction) {
         runPrediction();
@@ -288,9 +318,19 @@
       currentMode = mode;
       document.getElementById("btnLeaf").classList.toggle("active", mode === "leaf");
       document.getElementById("btnSoil").classList.toggle("active", mode === "soil");
-      if (selectedFile && lastPrediction) {
-        runPrediction();
-      }
+      selectedFile = null;
+      lastPrediction = null;
+      fileInput.value = "";
+      origPreview.style.display = "none";
+      origPlaceholder.style.display = "inline";
+      camPreview.style.display = "none";
+      camPlaceholder.style.display = "inline";
+      resultBox.style.display = "none";
+      emptyState.style.display = "block";
+      askAnswer.style.display = "none";
+      predictBtn.disabled = true;
+      refreshModeLabels();
+      checkHealth();
     }
 
     document.getElementById("btnLeaf").addEventListener("click", () => applyMode("leaf"));
@@ -308,7 +348,11 @@
       try {
         const res = await fetch("/health");
         const data = await res.json();
-        healthBadge.textContent = data.model_available ? t.modelReady : t.modelMissing;
+        if (currentMode === "soil") {
+          healthBadge.textContent = data.soil_model_available ? t.soilReady : t.soilPending;
+        } else {
+          healthBadge.textContent = data.model_available ? t.modelReady : t.modelMissing;
+        }
       } catch {
         healthBadge.textContent = t.apiOffline;
       }
@@ -406,7 +450,7 @@
         alert(err.message);
       } finally {
         predictBtn.disabled = false;
-        predictBtn.textContent = t.analyzeBtn;
+        refreshModeLabels();
       }
     }
 
