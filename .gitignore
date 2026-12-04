@@ -38,6 +38,11 @@ temp/
 *.tmp
 
 # Python & ML artifacts
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
 __pycache__/
 *.py[cod]
 ml/models/*.pt
