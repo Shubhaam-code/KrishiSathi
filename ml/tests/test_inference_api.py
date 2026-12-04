@@ -40,7 +40,11 @@ def test_health_and_predict_endpoints(tmp_path: Path, monkeypatch) -> None:
 
     client = TestClient(api_module.app)
 
-    ui_res = client.get("/")
+    root_res = client.get("/")
+    assert root_res.status_code == 200
+    assert root_res.json()["demo_ui"] == "/demo"
+
+    ui_res = client.get("/demo")
     assert ui_res.status_code == 200
     assert "KrishiSathi AI" in ui_res.text
 

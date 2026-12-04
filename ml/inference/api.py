@@ -169,9 +169,20 @@ class AskRequest(BaseModel):
     language: str = Field(default="en", pattern="^(en|hi)$")
 
 
-@app.get("/", include_in_schema=False)
+@app.get("/")
+def root_info() -> Dict[str, str]:
+    """Return API service metadata and route links."""
+    return {
+        "service": "KrishiSathi AI ML Inference API",
+        "demo_ui": "/demo",
+        "docs": "/docs",
+        "health": "/health",
+    }
+
+
+@app.get("/demo", include_in_schema=False)
 def demo_ui() -> FileResponse:
-    """Serve the interactive KrishiSathi disease detection demo page."""
+    """Serve the interactive KrishiSathi leaf and soil demo page."""
     if not STATIC_INDEX.is_file():
         raise HTTPException(status_code=404, detail="Demo UI not found.")
     return FileResponse(STATIC_INDEX)
