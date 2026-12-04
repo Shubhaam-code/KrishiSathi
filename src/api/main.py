@@ -24,6 +24,30 @@ OPENAPI_TAGS = [
         "name": "Health",
         "description": "Service liveness and subsystem readiness probes.",
     },
+    {
+        "name": "Disease Detection",
+        "description": "Crop leaf disease detection and bilingual advisory.",
+    },
+    {
+        "name": "Yield Prediction",
+        "description": "Agronomic crop yield estimation endpoints.",
+    },
+    {
+        "name": "Fertilizer Advice",
+        "description": "NPK deficit analysis and fertilizer dosage recommendations.",
+    },
+    {
+        "name": "Irrigation Guidance",
+        "description": "Soil-moisture and weather-aware irrigation status.",
+    },
+    {
+        "name": "Market Intelligence",
+        "description": "Mandi price lookup and summary analytics.",
+    },
+    {
+        "name": "Profit Estimation",
+        "description": "Farm revenue, cost, ROI, and break-even analysis.",
+    },
 ]
 
 

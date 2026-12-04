@@ -13,7 +13,13 @@ src/
 │   └── routes/
 │       ├── __init__.py     # Versioned router aggregation (/api/v1)
 │       ├── health.py       # /api/v1/health and /api/v1/health/ready
-│       └── system.py       # /api/v1 metadata & route discovery
+│       ├── system.py       # /api/v1 metadata & route discovery
+│       ├── disease.py      # POST /api/v1/disease/detect
+│       ├── yield_pred.py   # POST /api/v1/yield/predict
+│       ├── fertilizer.py   # POST /api/v1/fertilizer/recommend
+│       ├── irrigation.py   # GET  /api/v1/irrigation/status
+│       ├── market.py       # GET  /api/v1/market/prices
+│       └── profit.py       # POST /api/v1/profit/estimate
 ├── core/
 │   ├── config.py           # Environment-backed Settings (pydantic-settings)
 │   ├── exceptions.py       # AppException hierarchy & global handlers
