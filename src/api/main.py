@@ -13,6 +13,7 @@ from src.api.schemas import ErrorResponse
 from src.core.config import Settings, get_settings
 from src.core.exceptions import register_exception_handlers
 from src.core.middleware import register_middleware
+from src.database.session import db_manager
 
 OPENAPI_TAGS = [
     {
@@ -40,6 +41,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     logger = logging.getLogger("krishisathi.api")
     logger.info("Starting KrishiSathi Backend API")
     yield
+    await db_manager.dispose()
     logger.info("Shutting down KrishiSathi Backend API")
 
 
