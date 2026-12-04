@@ -121,6 +121,78 @@ def analyze_uncertain_leaf(
     }
 
 
+def analyze_uncertain_soil(
+    image: Image.Image,
+    language: str = "en",
+    use_llm: bool = True,
+) -> Dict[str, Any]:
+    """Analyze any soil photo using Vision AI when local soil model is uncertain."""
+    lang = "hi" if language == "hi" else "en"
+    lang_label = "simple Hindi (Devanagari)" if lang == "hi" else "simple English"
+
+    if use_llm:
+        prompt = (
+            f"You are KrishiSathi, an Indian soil and agronomy expert.\n"
+            f"Examine this soil image and identify the Indian soil type "
+            f"(e.g., Alluvial, Black/Regur, Red, Laterite, Clay, Sandy/Desert, Peaty, Yellow).\n"
+            f"Reply ONLY as valid JSON with keys: display_name, summary, recommended_crops, "
+            f"actions (2 practical soil improvement tips), prevention (2 long-term soil care tips).\n"
+            f"Write all text values in {lang_label}."
+        )
+        raw = _call_gemini(prompt, image=image)
+        if raw:
+            cleaned = raw.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+            try:
+                parsed = json.loads(cleaned)
+                raw_crops = parsed.get("recommended_crops", "")
+                crops = (
+                    ", ".join(str(c) for c in raw_crops)
+                    if isinstance(raw_crops, list)
+                    else str(raw_crops)
+                )
+                return {
+                    "display_name": str(parsed.get("display_name", "Soil Analysis")),
+                    "is_healthy": True,
+                    "summary": str(parsed.get("summary", "")),
+                    "why_it_happened": crops,
+                    "recommended_crops": crops,
+                    "actions": list(parsed.get("actions", [])),
+                    "prevention": list(parsed.get("prevention", [])),
+                    "language": lang,
+                    "source": "gemini_vision",
+                    "llm_advice": None,
+                }
+            except (json.JSONDecodeError, TypeError, ValueError):
+                pass
+
+    if lang == "hi":
+        return {
+            "display_name": "अनिश्चित मिट्टी प्रकार (Low Confidence)",
+            "is_healthy": True,
+            "summary": "ऑफलाइन मिट्टी मॉडल इस फोटो को लेकर पूरी तरह निश्चित नहीं है।",
+            "why_it_happened": "उपयुक्त फसलें: सही फसल चुनने के लिए साफ रोशनी में मिट्टी की नजदीकी फोटो लें।",
+            "recommended_crops": "स्पष्ट फोटो आवश्यक",
+            "actions": ["नजदीकी कृषि केंद्र से मिट्टी का pH और NPK परीक्षण कराएं।"],
+            "prevention": ["हर सीजन जैविक खाद मिलाएं और फसल चक्र अपनाएं।"],
+            "language": lang,
+            "source": "low_confidence_soil_guard",
+            "llm_advice": None,
+        }
+
+    return {
+        "display_name": "Uncertain Soil Type (Low Confidence)",
+        "is_healthy": True,
+        "summary": "Local soil model confidence is low on this image.",
+        "why_it_happened": "Best Crops: Capture a clear, well-lit close-up of bare soil for accurate classification.",
+        "recommended_crops": "Clear soil photo needed",
+        "actions": ["Test soil pH and NPK at your nearest Soil Testing Lab."],
+        "prevention": ["Add organic compost every season and practice crop rotation."],
+        "language": lang,
+        "source": "low_confidence_soil_guard",
+        "llm_advice": None,
+    }
+
+
 def generate_hybrid_advisory(
     class_name: str,
     confidence: float,

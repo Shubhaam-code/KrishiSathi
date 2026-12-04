@@ -47,4 +47,5 @@ ml/models/*.h5
 ml/logs/
 ml/data/PlantVillage/
 ml/data/splits/
+ml/data/soil/
 ml/data/*.zip

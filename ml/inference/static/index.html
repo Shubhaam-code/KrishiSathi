@@ -38,6 +38,19 @@
       padding: 6px 12px; border-radius: 999px; font-size: 0.84rem; font-weight: 600;
       background: var(--accent-bg); color: var(--primary-dark); border: 1px solid #b9dfc5;
     }
+    .tab-bar {
+      display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;
+    }
+    .mode-tab {
+      flex: 1; min-width: 180px; padding: 12px 16px; border-radius: 12px;
+      border: 1px solid var(--border); background: #fff; color: var(--muted);
+      font-size: 0.98rem; font-weight: 700; cursor: pointer; text-align: center;
+      transition: 0.2s;
+    }
+    .mode-tab.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(27, 107, 58, 0.2);
+    }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     @media (max-width: 740px) { .grid { grid-template-columns: 1fr; } }
     .card {
@@ -112,6 +125,11 @@
       </div>
     </header>
 
+    <div class="tab-bar">
+      <button id="btnLeaf" class="mode-tab active" type="button">Leaf Disease Detection</button>
+      <button id="btnSoil" class="mode-tab" type="button">Indian Soil Analysis</button>
+    </div>
+
     <div class="grid">
       <div class="card">
         <div id="dropzone" class="dropzone">
@@ -178,59 +196,77 @@
 
     let selectedFile = null;
     let currentLang = "en";
+    let currentMode = "leaf";
     let lastPrediction = null;
+    let predictionCache = {};
 
     const UI_TEXT = {
       en: {
         title: "KrishiSathi AI — Crop Disease Detection",
         uploadText: "Click to upload",
-        uploadSub: "or drag & drop a leaf photo",
-        analyzeBtn: "Analyze Leaf Disease",
+        uploadSubLeaf: "or drag & drop a leaf photo",
+        uploadSubSoil: "or drag & drop a soil photo",
+        analyzeBtnLeaf: "Analyze Leaf Disease",
+        analyzeBtnSoil: "Analyze Soil Type",
         analyzing: "Analyzing...",
         resHeading: "Prediction Result",
-        empty: "Upload a leaf image and click <b>Analyze Leaf Disease</b> to see predictions and farmer-friendly guidance.",
+        emptyLeaf: "Upload a leaf image and click <b>Analyze Leaf Disease</b> to see predictions and farmer-friendly guidance.",
+        emptySoil: "Upload a soil image and click <b>Analyze Soil Type</b> to identify Indian soil type and best crops.",
         askPlaceholder: "Ask a follow-up question (e.g. when to spray?)...",
         askBtn: "Ask AI",
-        origPlaceholder: "Original Leaf",
+        origPlaceholder: "Original Image",
         camPlaceholder: "Grad-CAM Heatmap",
         lblInput: "Input Image",
         lblFocus: "AI Focus Region",
-        modelReady: "Model Ready (Online)",
+        modelReady: "Leaf Model Ready",
+        soilReady: "Soil Model Ready",
+        soilPending: "Soil Model Pending",
         modelMissing: "Checkpoint Missing",
         apiOffline: "API Offline",
         confPrefix: "Confidence",
         aiVerified: "AI Leaf Analysis",
+        aiSoilVerified: "AI Soil Analysis",
         srcVision: "KrishiSathi AI Vision",
         srcHybrid: "KrishiSathi Hybrid AI",
         srcGuard: "Low Confidence Guard",
         srcKb: "Verified Knowledge Base",
         whatHappened: "What happened:",
         whyHappened: "Why it happened:",
+        soilCrops: "Soil & Best Crops:",
         whatToDo: "What you should do now:",
         futurePrevention: "How to prevent it in future:",
+        soilCare: "Long-term Soil Care:",
         otherMatches: "Other possible matches (Technical)",
         aiTip: "KrishiSathi AI Tip:",
         aiReplyLabel: "KrishiSathi AI:",
+        modeLeaf: "Leaf Disease Detection",
+        modeSoil: "Indian Soil Analysis",
       },
       hi: {
         title: "कृषिसाथी AI — फसल रोग पहचान",
         uploadText: "फोटो चुनें",
-        uploadSub: "या पत्ती की फोटो यहाँ खींचकर छोड़ें",
-        analyzeBtn: "पत्ती की जांच करें",
+        uploadSubLeaf: "या पत्ती की फोटो यहाँ खींचकर छोड़ें",
+        uploadSubSoil: "या मिट्टी की फोटो यहाँ खींचकर छोड़ें",
+        analyzeBtnLeaf: "पत्ती की जांच करें",
+        analyzeBtnSoil: "मिट्टी की जांच करें",
         analyzing: "जांच हो रही है...",
         resHeading: "जांच का परिणाम",
-        empty: "पत्ती की फोटो अपलोड करें और <b>पत्ती की जांच करें</b> दबाएं।",
+        emptyLeaf: "पत्ती की फोटो अपलोड करें और <b>पत्ती की जांच करें</b> दबाएं।",
+        emptySoil: "मिट्टी की फोटो अपलोड करें और <b>मिट्टी की जांच करें</b> दबाएं।",
         askPlaceholder: "कोई और सवाल पूछें (जैसे: स्प्रे कब करें?)...",
         askBtn: "AI से पूछें",
-        origPlaceholder: "असली पत्ती",
+        origPlaceholder: "असली फोटो",
         camPlaceholder: "Grad-CAM हीटमैप",
         lblInput: "अपलोड की गई फोटो",
         lblFocus: "AI फोकस क्षेत्र",
-        modelReady: "मॉडल तैयार है (Online)",
+        modelReady: "पत्ती मॉडल तैयार है",
+        soilReady: "मिट्टी मॉडल तैयार है",
+        soilPending: "मिट्टी मॉडल ट्रेन नहीं हुआ",
         modelMissing: "मॉडल फ़ाइल नहीं मिली",
         apiOffline: "API ऑफ़लाइन",
         confPrefix: "विश्वास (Confidence)",
         aiVerified: "AI पत्ती जांच",
+        aiSoilVerified: "AI मिट्टी जांच",
         srcVision: "कृषिसाथी AI विज़न",
         srcHybrid: "कृषिसाथी हाइब्रिड AI",
         srcGuard: "कम विश्वास चेतावनी",
@@ -238,12 +274,24 @@
         whatHappened: "क्या हुआ है:",
         whatToDo: "अभी क्या करें:",
         whyHappened: "यह दिक्कत कैसे हुई:",
+        soilCrops: "मिट्टी और उपयुक्त फसलें:",
         futurePrevention: "आगे इससे कैसे बचें:",
+        soilCare: "मिट्टी की देखभाल:",
         otherMatches: "अन्य संभावित विकल्प (Technical)",
         aiTip: "कृषिसाथी AI सलाह:",
         aiReplyLabel: "कृषिसाथी AI:",
+        modeLeaf: "पत्ती रोग जांच",
+        modeSoil: "मिट्टी जांच",
       },
     };
+
+    function refreshModeLabels() {
+      const t = UI_TEXT[currentLang];
+      const isSoil = currentMode === "soil";
+      document.getElementById("uploadSub").textContent = isSoil ? t.uploadSubSoil : t.uploadSubLeaf;
+      predictBtn.textContent = isSoil ? t.analyzeBtnSoil : t.analyzeBtnLeaf;
+      emptyState.innerHTML = isSoil ? t.emptySoil : t.emptyLeaf;
+    }
 
     function applyLanguage(lang) {
       currentLang = lang;
@@ -252,10 +300,7 @@
       const t = UI_TEXT[lang];
       document.getElementById("appTitle").textContent = t.title;
       document.getElementById("uploadText").textContent = t.uploadText;
-      document.getElementById("uploadSub").textContent = t.uploadSub;
-      predictBtn.textContent = t.analyzeBtn;
       document.getElementById("resHeading").textContent = t.resHeading;
-      emptyState.innerHTML = t.empty;
       askInput.placeholder = t.askPlaceholder;
       askBtn.textContent = t.askBtn;
       document.getElementById("otherMatchesLbl").textContent = t.otherMatches;
@@ -263,11 +308,36 @@
       camPlaceholder.textContent = t.camPlaceholder;
       document.getElementById("lblInput").textContent = t.lblInput;
       document.getElementById("lblFocus").textContent = t.lblFocus;
+      document.getElementById("btnLeaf").textContent = t.modeLeaf;
+      document.getElementById("btnSoil").textContent = t.modeSoil;
+      refreshModeLabels();
       checkHealth();
       if (selectedFile && lastPrediction) {
         runPrediction();
       }
     }
+
+    function applyMode(mode) {
+      currentMode = mode;
+      document.getElementById("btnLeaf").classList.toggle("active", mode === "leaf");
+      document.getElementById("btnSoil").classList.toggle("active", mode === "soil");
+      selectedFile = null;
+      lastPrediction = null;
+      fileInput.value = "";
+      origPreview.style.display = "none";
+      origPlaceholder.style.display = "inline";
+      camPreview.style.display = "none";
+      camPlaceholder.style.display = "inline";
+      resultBox.style.display = "none";
+      emptyState.style.display = "block";
+      askAnswer.style.display = "none";
+      predictBtn.disabled = true;
+      refreshModeLabels();
+      checkHealth();
+    }
+
+    document.getElementById("btnLeaf").addEventListener("click", () => applyMode("leaf"));
+    document.getElementById("btnSoil").addEventListener("click", () => applyMode("soil"));
 
     document.getElementById("btnEn").addEventListener("click", () => applyLanguage("en"));
     document.getElementById("btnHi").addEventListener("click", () => applyLanguage("hi"));
@@ -281,7 +351,11 @@
       try {
         const res = await fetch("/health");
         const data = await res.json();
-        healthBadge.textContent = data.model_available ? t.modelReady : t.modelMissing;
+        if (currentMode === "soil") {
+          healthBadge.textContent = data.soil_model_available ? t.soilReady : t.soilPending;
+        } else {
+          healthBadge.textContent = data.model_available ? t.modelReady : t.modelMissing;
+        }
       } catch {
         healthBadge.textContent = t.apiOffline;
       }
@@ -301,6 +375,7 @@
     function handleFile(file) {
       selectedFile = file;
       lastPrediction = null;
+      predictionCache = {};
       origPreview.src = URL.createObjectURL(file);
       origPreview.style.display = "block";
       origPlaceholder.style.display = "none";
@@ -310,73 +385,90 @@
       predictBtn.disabled = false;
     }
 
+    function renderPrediction(data) {
+      const t = UI_TEXT[currentLang];
+      lastPrediction = data;
+      emptyState.style.display = "none";
+      resultBox.style.display = "block";
+      const adv = data.advisory || {};
+      document.getElementById("predClass").textContent =
+        adv.display_name || formatLabel(data.predicted_class);
+      document.getElementById("predConf").textContent =
+        adv.source === "gemini_vision"
+          ? (currentMode === "soil" ? t.aiSoilVerified : t.aiVerified)
+          : `${t.confPrefix}: ${(data.confidence * 100).toFixed(2)}%`;
+
+      document.getElementById("topKList").innerHTML = data.top_k.map((item) => {
+        const pct = (item.confidence * 100).toFixed(2);
+        return `
+          <div class="bar-item">
+            <div class="bar-head"><span>${formatLabel(item.class)}</span><span><b>${pct}%</b></span></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join("");
+
+      if (data.gradcam_base64) {
+        camPreview.src = `data:image/png;base64,${data.gradcam_base64}`;
+        camPreview.style.display = "block";
+        camPlaceholder.style.display = "none";
+      }
+
+      const actionsHtml = (adv.actions || [])
+        .map((step) => `<li style="margin:4px 0;">${step}</li>`)
+        .join("");
+      const prevHtml = (adv.prevention || [])
+        .map((step) => `<li style="margin:4px 0;">${step}</li>`)
+        .join("");
+      const whyLabel = currentMode === "soil" ? t.soilCrops : t.whyHappened;
+      const prevLabel = currentMode === "soil" ? t.soilCare : t.futurePrevention;
+      document.getElementById("advisoryBox").innerHTML = `
+        <div><b>${t.whatHappened}</b> ${adv.summary || ""}</div>
+        ${adv.why_it_happened ? `<div style="margin-top:8px;"><b>${whyLabel}</b> ${adv.why_it_happened}</div>` : ""}
+        <div style="margin-top:8px;"><b>${t.whatToDo}</b></div>
+        <ul style="margin:4px 0 0; padding-left:18px;">${actionsHtml}</ul>
+        ${prevHtml ? `<div style="margin-top:8px;"><b>${prevLabel}</b></div><ul style="margin:4px 0 0; padding-left:18px;">${prevHtml}</ul>` : ""}`;
+
+      const llmBox = document.getElementById("llmBox");
+      if (adv.llm_advice) {
+        llmBox.style.display = "block";
+        llmBox.innerHTML = `<b>${t.aiTip}</b> ${adv.llm_advice}`;
+      } else {
+        llmBox.style.display = "none";
+      }
+    }
+
     async function runPrediction() {
       if (!selectedFile) return;
+      const cacheKey = `${currentMode}_${currentLang}`;
+      if (predictionCache[cacheKey]) {
+        renderPrediction(predictionCache[cacheKey]);
+        return;
+      }
+
       const t = UI_TEXT[currentLang];
       predictBtn.disabled = true;
       predictBtn.textContent = t.analyzing;
+      emptyState.style.display = "block";
+      emptyState.innerHTML = `<b>${t.analyzing}</b>`;
+      resultBox.style.display = "none";
 
       try {
         const formData = new FormData();
         formData.append("file", selectedFile);
+        const endpoint = currentMode === "soil" ? "/predict-soil" : "/predict";
         const res = await fetch(
-          `/predict?top_k=3&include_gradcam=true&language=${currentLang}&use_llm=true`,
+          `${endpoint}?top_k=3&include_gradcam=true&language=${currentLang}&use_llm=true`,
           { method: "POST", body: formData }
         );
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Prediction failed");
-        lastPrediction = data;
-
-        emptyState.style.display = "none";
-        resultBox.style.display = "block";
-        const adv = data.advisory || {};
-        document.getElementById("predClass").textContent =
-          adv.display_name || formatLabel(data.predicted_class);
-        document.getElementById("predConf").textContent =
-          adv.source === "gemini_vision"
-            ? t.aiVerified
-            : `${t.confPrefix}: ${(data.confidence * 100).toFixed(2)}%`;
-
-        document.getElementById("topKList").innerHTML = data.top_k.map((item) => {
-          const pct = (item.confidence * 100).toFixed(2);
-          return `
-            <div class="bar-item">
-              <div class="bar-head"><span>${formatLabel(item.class)}</span><span><b>${pct}%</b></span></div>
-              <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
-            </div>`;
-        }).join("");
-
-        if (data.gradcam_base64) {
-          camPreview.src = `data:image/png;base64,${data.gradcam_base64}`;
-          camPreview.style.display = "block";
-          camPlaceholder.style.display = "none";
-        }
-
-        const actionsHtml = (adv.actions || [])
-          .map((step) => `<li style="margin:4px 0;">${step}</li>`)
-          .join("");
-        const prevHtml = (adv.prevention || [])
-          .map((step) => `<li style="margin:4px 0;">${step}</li>`)
-          .join("");
-        document.getElementById("advisoryBox").innerHTML = `
-          <div><b>${t.whatHappened}</b> ${adv.summary || ""}</div>
-          ${adv.why_it_happened ? `<div style="margin-top:8px;"><b>${t.whyHappened}</b> ${adv.why_it_happened}</div>` : ""}
-          <div style="margin-top:8px;"><b>${t.whatToDo}</b></div>
-          <ul style="margin:4px 0 0; padding-left:18px;">${actionsHtml}</ul>
-          ${prevHtml ? `<div style="margin-top:8px;"><b>${t.futurePrevention}</b></div><ul style="margin:4px 0 0; padding-left:18px;">${prevHtml}</ul>` : ""}`;
-
-        const llmBox = document.getElementById("llmBox");
-        if (adv.llm_advice) {
-          llmBox.style.display = "block";
-          llmBox.innerHTML = `<b>${t.aiTip}</b> ${adv.llm_advice}`;
-        } else {
-          llmBox.style.display = "none";
-        }
+        predictionCache[cacheKey] = data;
+        renderPrediction(data);
       } catch (err) {
         alert(err.message);
       } finally {
         predictBtn.disabled = false;
-        predictBtn.textContent = t.analyzeBtn;
+        refreshModeLabels();
       }
     }
 
