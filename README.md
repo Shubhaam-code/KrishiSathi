@@ -7,10 +7,12 @@ An AI-powered agricultural assistance platform for crop leaf disease detection, 
 - **Crop Disease Detection (MobileNetV2 Transfer Learning):**
   - Baseline 15-class PlantVillage model (**95.81% validation accuracy**, **0.9992 Macro ROC-AUC**).
   - Expanded 70-class multi-crop model (**96.61% validation accuracy**, **98.35% training accuracy** across 18 crops including Rice, Wheat, Cotton, Mango, Tomato, Potato, Apple, Corn, Grape, and more).
-- **Explainable AI (Grad-CAM):** Visualizes the exact diseased leaf regions driving each prediction.
-- **Bilingual Farmer Advisory (English & हिंदी):** Provides structured 4-part guidance (*What happened*, *Why it happened*, *What to do now*, *How to prevent it in future*) with offline verified knowledge base support and optional Vision AI fallback.
-- **Image Preprocessing & Dataset Pipeline:** Automated 70/15/15 stratified splitting, corrupted-image filtering, Gaussian denoising, HSV leaf segmentation, and data augmentation.
-- **FastAPI Service & Interactive Web UI:** Live upload, Grad-CAM overlay, language toggle (`English` / `हिंदी`), and follow-up farmer Q&A (`/ask`).
+- **Indian Soil Classification (MobileNetV2 Transfer Learning):**
+  - 8-class Indian soil classifier (**88.00% validation accuracy** across Alluvial, Black, Cinder, Clay, Laterite, Peat, Red, and Yellow soils) with recommended crops, fertilizer tips, and soil care.
+- **Explainable AI (Grad-CAM):** Visualizes the exact diseased leaf or soil texture regions driving each prediction.
+- **Bilingual Farmer Advisory (English & हिंदी):** Provides structured 4-part guidance (*What happened*, *Why it happened / Best Crops*, *What to do now*, *How to prevent / Long-term Soil Care*) with offline verified knowledge base support and optional Vision AI fallback.
+- **Image Preprocessing & Dataset Pipeline:** Automated 70/15/15 stratified splitting, corrupted-image filtering, Gaussian denoising, HSV leaf segmentation, AVIF/JPG/PNG/WEBP decoding, and data augmentation.
+- **FastAPI Service & Interactive Web UI:** Landing page (`/`), interactive Leaf & Soil testing demo (`/demo`), Swagger docs (`/docs`), and follow-up farmer Q&A (`/ask`).
 
 ## Project Structure
 
@@ -24,8 +26,8 @@ KrishiSathi/
 │   ├── preprocessing/               # Resizing, denoising, HSV segmentation, augmentation
 │   ├── training/                    # MobileNetV2 training & checkpointing pipeline
 │   ├── evaluation/                  # Metrics, confusion matrix, ROC curves, Grad-CAM
-│   ├── inference/                   # FastAPI server, bilingual advisories, CLI & Web UI
-│   └── tests/                       # Automated pytest suite (19/19 passing)
+│   ├── inference/                   # FastAPI server, bilingual leaf/soil advisories & Web UI
+│   └── tests/                       # Automated pytest suite (20/20 passing)
 └── progress-reports/                # Team weekly progress reports
 ```
 
@@ -41,7 +43,7 @@ KrishiSathi/
    ```powershell
    uvicorn ml.inference.api:app --reload
    ```
-   Open **http://127.0.0.1:8000/** in your browser to upload a leaf image and view predictions, Grad-CAM heatmaps, and English/Hindi advisories.
+   Open **http://127.0.0.1:8000/** for the landing page or **http://127.0.0.1:8000/demo** for the Leaf Disease & Indian Soil testing UI.
 
 3. **Run automated tests:**
    ```powershell
