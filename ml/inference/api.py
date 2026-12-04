@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import cv2
 import numpy as np
 import torch
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
@@ -233,6 +234,24 @@ def predict_soil_pil_image(
     }
 
 
+def _decode_uploaded_image(raw_bytes: bytes) -> Image.Image:
+    """Decode uploaded image bytes using PIL with OpenCV fallback."""
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    try:
+        return Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        arr = np.frombuffer(raw_bytes, dtype=np.uint8)
+        bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if bgr is not None:
+            rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+            return Image.fromarray(rgb)
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported or invalid image format. Please upload a JPG, PNG, or WEBP image.",
+        )
+
+
 @app.post("/predict-soil")
 async def predict_soil_endpoint(
     file: UploadFile = File(...),
@@ -242,14 +261,7 @@ async def predict_soil_endpoint(
     use_llm: bool = Query(default=True),
 ) -> Dict[str, Any]:
     """Predict Indian soil type and recommended crops from an uploaded soil photo."""
-    raw_bytes = await file.read()
-    if not raw_bytes:
-        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-
-    try:
-        image = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
-    except (UnidentifiedImageError, OSError) as exc:
-        raise HTTPException(status_code=400, detail="Invalid image file.") from exc
+    image = _decode_uploaded_image(await file.read())
 
     try:
         result = predict_soil_pil_image(
@@ -275,14 +287,7 @@ async def predict_endpoint(
     use_llm: bool = Query(default=True),
 ) -> Dict[str, Any]:
     """Predict crop disease from an uploaded leaf image."""
-    raw_bytes = await file.read()
-    if not raw_bytes:
-        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-
-    try:
-        image = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
-    except (UnidentifiedImageError, OSError) as exc:
-        raise HTTPException(status_code=400, detail="Invalid image file.") from exc
+    image = _decode_uploaded_image(await file.read())
 
     try:
         result = predict_pil_image(
