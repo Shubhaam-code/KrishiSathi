@@ -1,0 +1,86 @@
+"""Main FastAPI application entry point and factory."""
+
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+from typing import AsyncIterator, Dict
+
+from fastapi import FastAPI
+
+from src.api.routes import api_v1_router
+from src.api.schemas import ErrorResponse
+from src.core.config import Settings, get_settings
+from src.core.exceptions import register_exception_handlers
+from src.core.middleware import register_middleware
+
+OPENAPI_TAGS = [
+    {
+        "name": "System",
+        "description": "API version discovery and metadata endpoints.",
+    },
+    {
+        "name": "Health",
+        "description": "Service liveness and subsystem readiness probes.",
+    },
+]
+
+
+def _configure_logging(log_level: str) -> None:
+    """Configure baseline structured logging for the API."""
+    logging.basicConfig(
+        level=getattr(logging, log_level.upper(), logging.INFO),
+        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+    )
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Manage startup and shutdown lifecycle hooks."""
+    logger = logging.getLogger("krishisathi.api")
+    logger.info("Starting KrishiSathi Backend API")
+    yield
+    logger.info("Shutting down KrishiSathi Backend API")
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Create and configure a FastAPI application instance."""
+    cfg = settings or get_settings()
+    _configure_logging(cfg.log_level)
+
+    application = FastAPI(
+        title=cfg.app_name,
+        description=cfg.app_description,
+        version=cfg.app_version,
+        docs_url=cfg.docs_url,
+        redoc_url=cfg.redoc_url,
+        openapi_url=cfg.openapi_url,
+        openapi_tags=OPENAPI_TAGS,
+        lifespan=lifespan,
+        responses={
+            400: {"model": ErrorResponse, "description": "Bad Request"},
+            404: {"model": ErrorResponse, "description": "Not Found"},
+            422: {"model": ErrorResponse, "description": "Validation Error"},
+            500: {"model": ErrorResponse, "description": "Internal Server Error"},
+        },
+    )
+
+    register_middleware(application, cfg)
+    register_exception_handlers(application)
+
+    @application.get("/", tags=["System"], summary="API root")
+    async def root() -> Dict[str, str]:
+        """Return basic service links for API consumers."""
+        return {
+            "service": cfg.app_name,
+            "version": cfg.app_version,
+            "api_v1": cfg.api_v1_prefix,
+            "docs": cfg.docs_url,
+            "redoc": cfg.redoc_url,
+        }
+
+    application.include_router(api_v1_router, prefix=cfg.api_v1_prefix)
+    return application
+
+
+app = create_app()
