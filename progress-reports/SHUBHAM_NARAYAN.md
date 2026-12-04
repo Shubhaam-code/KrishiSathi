@@ -60,7 +60,8 @@
 - Evaluated mobilenetv2_best.pt on 4,127 held-out validation images: 95.8081% accuracy, 0.9571 Macro-F1, 0.9992 Macro ROC-AUC.
 - Added FastAPI web app (`ml/inference/api.py`, `ml/inference/static/index.html`) with bilingual (English & हिंदी) 4-part farmer advisories (`ml/inference/advisories.py`), Grad-CAM heatmap overlay, and hybrid AI Q&A (`ml/inference/llm_advisor.py`).
 - Trained expanded 70-class (18 Indian & global crops) MobileNetV2 model on Kaggle T4 GPU, achieving **96.61% validation accuracy** (98.35% train accuracy).
-- Added 19 automated pytest unit tests across all ML modules (19/19 passing).
+- Added 20 automated pytest unit tests across all ML modules (20/20 passing).
+- Extended KrishiSathi with **Indian Soil Classification** (`soil_mobilenetv2_best.pt`, 8 clean soil classes, **88.00% validation accuracy**), bilingual soil & crop advisories (`ml/inference/soil_advisories.py`), `POST /predict-soil`, AVIF image support (`pillow-avif-plugin`), main landing page (`/`), and separate Leaf/Soil demo UI (`/demo`).
 ```
 
 ---
@@ -74,9 +75,9 @@
 
 ### Key Achievements
 ```
-- End-to-end Crop Disease Detection ML pipeline merged into main (PRs #43, #44, #45, #46, #47, #48).
-- 95.81% validation accuracy (15-class baseline, 0.9992 Macro ROC-AUC) and 96.61% validation accuracy (70-class 18-crop Indian model).
-- Grad-CAM explainability, bilingual (English & Hindi) 4-part farmer advisory UI, and 19/19 passing unit tests.
+- End-to-end Crop Disease Detection & Indian Soil Classification ML pipelines merged/ready (PRs #43, #44, #45, #46, #47, #48, #50).
+- 95.81% validation accuracy (15-class leaf baseline, 0.9992 Macro ROC-AUC), 96.61% validation accuracy (70-class 18-crop leaf model), and 88.00% validation accuracy (8-class Indian soil model).
+- Grad-CAM explainability, bilingual (English & Hindi) Leaf & Soil demo UI (`/demo`), and 20/20 passing unit tests.
 ```
 
 ### Skills Learned
