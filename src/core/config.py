@@ -37,6 +37,8 @@ class Settings(BaseSettings):
         ]
     )
     log_level: str = Field(default="INFO")
+    database_url: str = Field(default="sqlite+aiosqlite:///./krishisathi.db")
+    sql_echo: bool = Field(default=False)
 
     model_config = SettingsConfigDict(
         env_file=".env",
