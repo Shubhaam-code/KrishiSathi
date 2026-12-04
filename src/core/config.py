@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     log_level: str = Field(default="INFO")
     database_url: str = Field(default="sqlite+aiosqlite:///./krishisathi.db")
     sql_echo: bool = Field(default=False)
+    db_pool_size: int = Field(default=10, ge=1)
+    db_max_overflow: int = Field(default=20, ge=0)
+    db_pool_timeout: int = Field(default=30, ge=1)
+    db_pool_recycle: int = Field(default=1800, ge=60)
 
     model_config = SettingsConfigDict(
         env_file=".env",
