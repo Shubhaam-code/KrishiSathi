@@ -137,6 +137,7 @@ def test_soil_advisories_and_predict_soil_endpoint(tmp_path: Path, monkeypatch) 
 
     ckpt = _create_dummy_checkpoint(tmp_path / "soil_dummy.pt")
     monkeypatch.setattr(api_module, "SOIL_CHECKPOINT", ckpt)
+    monkeypatch.setattr(api_module, "SOIL_CONFIDENCE_THRESHOLD", 0.10)
     api_module.get_model_bundle.cache_clear()
 
     client = TestClient(api_module.app)
@@ -145,7 +146,7 @@ def test_soil_advisories_and_predict_soil_endpoint(tmp_path: Path, monkeypatch) 
     buf.seek(0)
 
     res = client.post(
-        "/predict-soil?language=en",
+        "/predict-soil?language=en&use_llm=false",
         files={"file": ("soil.png", buf, "image/png")},
     )
     assert res.status_code == 200

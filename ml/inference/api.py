@@ -18,11 +18,16 @@ from pydantic import BaseModel, Field
 
 from ml.evaluation.evaluate_model import load_trained_model
 from ml.evaluation.gradcam import compute_gradcam_heatmap
-from ml.inference.llm_advisor import analyze_uncertain_leaf, generate_hybrid_advisory
+from ml.inference.llm_advisor import (
+    analyze_uncertain_leaf,
+    analyze_uncertain_soil,
+    generate_hybrid_advisory,
+)
 from ml.inference.predict import build_inference_transform
 from ml.inference.soil_advisories import get_soil_advisory
 
 CONFIDENCE_THRESHOLD = float(os.getenv("KRISHISATHI_CONF_THRESHOLD", "0.45"))
+SOIL_CONFIDENCE_THRESHOLD = float(os.getenv("KRISHISATHI_SOIL_CONF_THRESHOLD", "0.50"))
 
 DEFAULT_CHECKPOINT = Path(
     os.getenv("KRISHISATHI_MODEL_PATH", "ml/models/mobilenetv2_best.pt")
@@ -184,6 +189,7 @@ def predict_soil_pil_image(
     top_k: int = 3,
     include_gradcam: bool = False,
     language: str = "en",
+    use_llm: bool = True,
 ) -> Dict[str, Any]:
     """Classify Indian soil type from an in-memory PIL image."""
     model, idx_to_class, image_size, device = get_model_bundle(str(checkpoint_path))
@@ -203,6 +209,13 @@ def predict_soil_pil_image(
     ]
     top_class = predictions[0]["class"]
     top_conf = predictions[0]["confidence"]
+    is_uncertain = top_conf < SOIL_CONFIDENCE_THRESHOLD
+
+    advisory = (
+        analyze_uncertain_soil(rgb_image, language=language, use_llm=use_llm)
+        if is_uncertain
+        else get_soil_advisory(top_class, language=language)
+    )
 
     gradcam_b64: Optional[str] = None
     if include_gradcam:
@@ -213,9 +226,9 @@ def predict_soil_pil_image(
     return {
         "predicted_class": top_class,
         "confidence": top_conf,
-        "is_uncertain": False,
+        "is_uncertain": is_uncertain,
         "top_k": predictions,
-        "advisory": get_soil_advisory(top_class, language=language),
+        "advisory": advisory,
         "gradcam_base64": gradcam_b64,
     }
 
@@ -226,6 +239,7 @@ async def predict_soil_endpoint(
     top_k: int = Query(default=3, ge=1, le=15),
     include_gradcam: bool = Query(default=False),
     language: str = Query(default="en", pattern="^(en|hi)$"),
+    use_llm: bool = Query(default=True),
 ) -> Dict[str, Any]:
     """Predict Indian soil type and recommended crops from an uploaded soil photo."""
     raw_bytes = await file.read()
@@ -244,6 +258,7 @@ async def predict_soil_endpoint(
             top_k=top_k,
             include_gradcam=include_gradcam,
             language=language,
+            use_llm=use_llm,
         )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
