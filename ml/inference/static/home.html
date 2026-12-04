@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KrishiSathi AI - Home</title>
+  <style>
+    :root {
+      --bg: #f4f7f2;
+      --card: #ffffff;
+      --primary: #1b6b3a;
+      --primary-dark: #14522c;
+      --text: #1c241e;
+      --muted: #5a685e;
+      --border: #dce5da;
+      --accent-bg: #eaf5ee;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 40px 16px; }
+    .container { max-width: 880px; margin: 0 auto; }
+    .hero {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 32px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05); text-align: center;
+    }
+    h1 { margin: 0; font-size: 2rem; color: var(--primary-dark); }
+    .lead { color: var(--muted); font-size: 1.02rem; margin: 10px auto 24px; max-width: 620px; }
+    .cta-btn {
+      display: inline-block; padding: 14px 28px; border-radius: 10px;
+      background: var(--primary); color: #fff; text-decoration: none;
+      font-weight: 700; font-size: 1.05rem; transition: 0.2s;
+    }
+    .cta-btn:hover { background: var(--primary-dark); }
+    .cards {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px; margin-top: 24px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 1.1rem; color: var(--primary-dark); }
+    .card p { margin: 0 0 14px; color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+    .link-btn {
+      display: inline-block; padding: 9px 14px; border-radius: 8px; text-decoration: none;
+      background: var(--accent-bg); color: var(--primary-dark); font-weight: 600; font-size: 0.9rem;
+      border: 1px solid #b9dfc5; text-align: center;
+    }
+    .link-btn:hover { background: #d7eedf; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <h1>KrishiSathi AI</h1>
+      <p class="lead">
+        Smart agricultural assistant for <b>Crop Leaf Disease Detection</b> (70 classes, 18 crops)
+        and <b>Indian Soil Classification</b> with bilingual English &amp; हिंदी farmer advisories.
+      </p>
+      <a class="cta-btn" href="/demo">Open AI Detection Demo &rarr;</a>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div>
+          <h2>Leaf Disease &amp; Soil Demo</h2>
+          <p>Upload a leaf or soil photo to view predictions, Grad-CAM heatmaps, and English/हिंदी farmer guidance.</p>
+        </div>
+        <a class="link-btn" href="/demo">Go to /demo &rarr;</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <h2>API Documentation</h2>
+          <p>Explore and test the REST endpoints (<code>/predict</code>, <code>/predict-soil</code>, <code>/ask</code>) via Swagger UI.</p>
+        </div>
+        <a class="link-btn" href="/docs">Open /docs &rarr;</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <h2>Model Health Status</h2>
+          <p>Verify that both the 70-class Leaf model and 8-class Indian Soil model checkpoints are loaded.</p>
+        </div>
+        <a class="link-btn" href="/health">Check /health &rarr;</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -41,6 +41,7 @@ DEFAULT_CHECKPOINT = Path(
 SOIL_CHECKPOINT = Path(
     os.getenv("KRISHISATHI_SOIL_MODEL_PATH", "ml/models/soil_mobilenetv2_best.pt")
 )
+STATIC_HOME = Path(__file__).parent / "static" / "home.html"
 STATIC_INDEX = Path(__file__).parent / "static" / "index.html"
 
 app = FastAPI(
@@ -169,15 +170,12 @@ class AskRequest(BaseModel):
     language: str = Field(default="en", pattern="^(en|hi)$")
 
 
-@app.get("/")
-def root_info() -> Dict[str, str]:
-    """Return API service metadata and route links."""
-    return {
-        "service": "KrishiSathi AI ML Inference API",
-        "demo_ui": "/demo",
-        "docs": "/docs",
-        "health": "/health",
-    }
+@app.get("/", include_in_schema=False)
+def home_page() -> FileResponse:
+    """Serve the main KrishiSathi landing page with links to /demo and /docs."""
+    if not STATIC_HOME.is_file():
+        raise HTTPException(status_code=404, detail="Home page not found.")
+    return FileResponse(STATIC_HOME)
 
 
 @app.get("/demo", include_in_schema=False)

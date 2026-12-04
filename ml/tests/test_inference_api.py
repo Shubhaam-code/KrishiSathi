@@ -42,7 +42,7 @@ def test_health_and_predict_endpoints(tmp_path: Path, monkeypatch) -> None:
 
     root_res = client.get("/")
     assert root_res.status_code == 200
-    assert root_res.json()["demo_ui"] == "/demo"
+    assert "/demo" in root_res.text
 
     ui_res = client.get("/demo")
     assert ui_res.status_code == 200
