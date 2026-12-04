@@ -49,6 +49,7 @@ class TrainingConfig:
     pretrained: bool = True
     use_class_weights: bool = False
     label_smoothing: float = 0.0
+    checkpoint_prefix: str = "mobilenetv2"
 
 
 def set_seed(seed: int) -> None:
@@ -295,8 +296,8 @@ def train_pipeline(config: TrainingConfig) -> Path:
         label_smoothing=config.label_smoothing,
     )
     best_val_acc = -1.0
-    best_checkpoint_path = config.checkpoint_dir / "mobilenetv2_best.pt"
-    last_checkpoint_path = config.checkpoint_dir / "mobilenetv2_last.pt"
+    best_checkpoint_path = config.checkpoint_dir / f"{config.checkpoint_prefix}_best.pt"
+    last_checkpoint_path = config.checkpoint_dir / f"{config.checkpoint_prefix}_last.pt"
     metrics_rows: List[Dict[str, object]] = []
 
     phases: List[Tuple[str, int, float]] = [
@@ -382,7 +383,12 @@ def train_pipeline(config: TrainingConfig) -> Path:
                     best_val_acc,
                 )
 
-    metrics_path = config.log_dir / "training_metrics.csv"
+    metrics_filename = (
+        "training_metrics.csv"
+        if config.checkpoint_prefix == "mobilenetv2"
+        else f"{config.checkpoint_prefix}_metrics.csv"
+    )
+    metrics_path = config.log_dir / metrics_filename
     write_metrics_csv(metrics_path, metrics_rows)
     logger.info("Training complete. Metrics written to %s", metrics_path)
     return best_checkpoint_path
@@ -434,6 +440,12 @@ def parse_args() -> TrainingConfig:
         help="Use inverse-frequency class weights in CrossEntropyLoss.",
     )
     parser.add_argument("--label-smoothing", type=float, default=0.0)
+    parser.add_argument(
+        "--checkpoint-prefix",
+        type=str,
+        default="mobilenetv2",
+        help="Filename prefix for saved checkpoints and metrics CSV.",
+    )
     args = parser.parse_args()
 
     return TrainingConfig(
@@ -455,6 +467,7 @@ def parse_args() -> TrainingConfig:
         pretrained=not args.no_pretrained,
         use_class_weights=args.use_class_weights,
         label_smoothing=args.label_smoothing,
+        checkpoint_prefix=args.checkpoint_prefix,
     )
 
 

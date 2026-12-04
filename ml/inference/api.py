@@ -20,11 +20,15 @@ from ml.evaluation.evaluate_model import load_trained_model
 from ml.evaluation.gradcam import compute_gradcam_heatmap
 from ml.inference.llm_advisor import analyze_uncertain_leaf, generate_hybrid_advisory
 from ml.inference.predict import build_inference_transform
+from ml.inference.soil_advisories import get_soil_advisory
 
 CONFIDENCE_THRESHOLD = float(os.getenv("KRISHISATHI_CONF_THRESHOLD", "0.45"))
 
 DEFAULT_CHECKPOINT = Path(
     os.getenv("KRISHISATHI_MODEL_PATH", "ml/models/mobilenetv2_best.pt")
+)
+SOIL_CHECKPOINT = Path(
+    os.getenv("KRISHISATHI_SOIL_MODEL_PATH", "ml/models/soil_mobilenetv2_best.pt")
 )
 STATIC_INDEX = Path(__file__).parent / "static" / "index.html"
 
@@ -168,8 +172,83 @@ def health_check() -> Dict[str, Any]:
     return {
         "status": "ok",
         "model_available": DEFAULT_CHECKPOINT.is_file(),
+        "soil_model_available": SOIL_CHECKPOINT.is_file(),
         "checkpoint_path": str(DEFAULT_CHECKPOINT),
+        "soil_checkpoint_path": str(SOIL_CHECKPOINT),
     }
+
+
+def predict_soil_pil_image(
+    image: Image.Image,
+    checkpoint_path: Path = SOIL_CHECKPOINT,
+    top_k: int = 3,
+    include_gradcam: bool = False,
+    language: str = "en",
+) -> Dict[str, Any]:
+    """Classify Indian soil type from an in-memory PIL image."""
+    model, idx_to_class, image_size, device = get_model_bundle(str(checkpoint_path))
+    rgb_image = image.convert("RGB")
+    tf = build_inference_transform(image_size)
+    views = [tf(rgb_image), tf(rgb_image.transpose(Image.FLIP_LEFT_RIGHT))]
+    batch = torch.stack(views, dim=0).to(device)
+
+    with torch.no_grad():
+        probs = torch.softmax(model(batch), dim=1).mean(dim=0)
+
+    k = min(max(1, top_k), len(idx_to_class))
+    top_probs, top_indices = torch.topk(probs, k=k)
+    predictions = [
+        {"class": idx_to_class[int(idx)], "confidence": round(float(prob), 6)}
+        for prob, idx in zip(top_probs.cpu(), top_indices.cpu())
+    ]
+    top_class = predictions[0]["class"]
+    top_conf = predictions[0]["confidence"]
+
+    gradcam_b64: Optional[str] = None
+    if include_gradcam:
+        gradcam_b64 = _render_gradcam_base64(
+            model, rgb_image, views[0].unsqueeze(0).to(device), image_size
+        )
+
+    return {
+        "predicted_class": top_class,
+        "confidence": top_conf,
+        "is_uncertain": False,
+        "top_k": predictions,
+        "advisory": get_soil_advisory(top_class, language=language),
+        "gradcam_base64": gradcam_b64,
+    }
+
+
+@app.post("/predict-soil")
+async def predict_soil_endpoint(
+    file: UploadFile = File(...),
+    top_k: int = Query(default=3, ge=1, le=15),
+    include_gradcam: bool = Query(default=False),
+    language: str = Query(default="en", pattern="^(en|hi)$"),
+) -> Dict[str, Any]:
+    """Predict Indian soil type and recommended crops from an uploaded soil photo."""
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    try:
+        image = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+    except (UnidentifiedImageError, OSError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid image file.") from exc
+
+    try:
+        result = predict_soil_pil_image(
+            image,
+            checkpoint_path=SOIL_CHECKPOINT,
+            top_k=top_k,
+            include_gradcam=include_gradcam,
+            language=language,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    return {"filename": file.filename, **result}
 
 
 @app.post("/predict")

@@ -105,6 +105,10 @@
       </div>
       <div class="controls">
         <div class="lang-toggle">
+          <button id="btnLeaf" class="lang-btn active" type="button">Leaf Disease</button>
+          <button id="btnSoil" class="lang-btn" type="button">Indian Soil</button>
+        </div>
+        <div class="lang-toggle">
           <button id="btnEn" class="lang-btn active" type="button">English</button>
           <button id="btnHi" class="lang-btn" type="button">हिंदी</button>
         </div>
@@ -178,6 +182,7 @@
 
     let selectedFile = null;
     let currentLang = "en";
+    let currentMode = "leaf";
     let lastPrediction = null;
 
     const UI_TEXT = {
@@ -206,23 +211,27 @@
         srcKb: "Verified Knowledge Base",
         whatHappened: "What happened:",
         whyHappened: "Why it happened:",
+        soilCrops: "Soil & Best Crops:",
         whatToDo: "What you should do now:",
         futurePrevention: "How to prevent it in future:",
+        soilCare: "Long-term Soil Care:",
         otherMatches: "Other possible matches (Technical)",
         aiTip: "KrishiSathi AI Tip:",
         aiReplyLabel: "KrishiSathi AI:",
+        modeLeaf: "Leaf Disease",
+        modeSoil: "Indian Soil",
       },
       hi: {
         title: "कृषिसाथी AI — फसल रोग पहचान",
         uploadText: "फोटो चुनें",
-        uploadSub: "या पत्ती की फोटो यहाँ खींचकर छोड़ें",
-        analyzeBtn: "पत्ती की जांच करें",
+        uploadSub: "या पत्ती / मिट्टी की फोटो यहाँ खींचकर छोड़ें",
+        analyzeBtn: "पत्ती / मिट्टी की जांच करें",
         analyzing: "जांच हो रही है...",
         resHeading: "जांच का परिणाम",
-        empty: "पत्ती की फोटो अपलोड करें और <b>पत्ती की जांच करें</b> दबाएं।",
+        empty: "पत्ती या मिट्टी की फोटो अपलोड करें और <b>पत्ती / मिट्टी की जांच करें</b> दबाएं।",
         askPlaceholder: "कोई और सवाल पूछें (जैसे: स्प्रे कब करें?)...",
         askBtn: "AI से पूछें",
-        origPlaceholder: "असली पत्ती",
+        origPlaceholder: "असली फोटो",
         camPlaceholder: "Grad-CAM हीटमैप",
         lblInput: "अपलोड की गई फोटो",
         lblFocus: "AI फोकस क्षेत्र",
@@ -238,10 +247,14 @@
         whatHappened: "क्या हुआ है:",
         whatToDo: "अभी क्या करें:",
         whyHappened: "यह दिक्कत कैसे हुई:",
+        soilCrops: "मिट्टी और उपयुक्त फसलें:",
         futurePrevention: "आगे इससे कैसे बचें:",
+        soilCare: "मिट्टी की देखभाल:",
         otherMatches: "अन्य संभावित विकल्प (Technical)",
         aiTip: "कृषिसाथी AI सलाह:",
         aiReplyLabel: "कृषिसाथी AI:",
+        modeLeaf: "पत्ती रोग",
+        modeSoil: "मिट्टी जांच",
       },
     };
 
@@ -263,11 +276,25 @@
       camPlaceholder.textContent = t.camPlaceholder;
       document.getElementById("lblInput").textContent = t.lblInput;
       document.getElementById("lblFocus").textContent = t.lblFocus;
+      document.getElementById("btnLeaf").textContent = t.modeLeaf;
+      document.getElementById("btnSoil").textContent = t.modeSoil;
       checkHealth();
       if (selectedFile && lastPrediction) {
         runPrediction();
       }
     }
+
+    function applyMode(mode) {
+      currentMode = mode;
+      document.getElementById("btnLeaf").classList.toggle("active", mode === "leaf");
+      document.getElementById("btnSoil").classList.toggle("active", mode === "soil");
+      if (selectedFile && lastPrediction) {
+        runPrediction();
+      }
+    }
+
+    document.getElementById("btnLeaf").addEventListener("click", () => applyMode("leaf"));
+    document.getElementById("btnSoil").addEventListener("click", () => applyMode("soil"));
 
     document.getElementById("btnEn").addEventListener("click", () => applyLanguage("en"));
     document.getElementById("btnHi").addEventListener("click", () => applyLanguage("hi"));
@@ -319,8 +346,9 @@
       try {
         const formData = new FormData();
         formData.append("file", selectedFile);
+        const endpoint = currentMode === "soil" ? "/predict-soil" : "/predict";
         const res = await fetch(
-          `/predict?top_k=3&include_gradcam=true&language=${currentLang}&use_llm=true`,
+          `${endpoint}?top_k=3&include_gradcam=true&language=${currentLang}&use_llm=true`,
           { method: "POST", body: formData }
         );
         const data = await res.json();
@@ -358,12 +386,14 @@
         const prevHtml = (adv.prevention || [])
           .map((step) => `<li style="margin:4px 0;">${step}</li>`)
           .join("");
+        const whyLabel = currentMode === "soil" ? t.soilCrops : t.whyHappened;
+        const prevLabel = currentMode === "soil" ? t.soilCare : t.futurePrevention;
         document.getElementById("advisoryBox").innerHTML = `
           <div><b>${t.whatHappened}</b> ${adv.summary || ""}</div>
-          ${adv.why_it_happened ? `<div style="margin-top:8px;"><b>${t.whyHappened}</b> ${adv.why_it_happened}</div>` : ""}
+          ${adv.why_it_happened ? `<div style="margin-top:8px;"><b>${whyLabel}</b> ${adv.why_it_happened}</div>` : ""}
           <div style="margin-top:8px;"><b>${t.whatToDo}</b></div>
           <ul style="margin:4px 0 0; padding-left:18px;">${actionsHtml}</ul>
-          ${prevHtml ? `<div style="margin-top:8px;"><b>${t.futurePrevention}</b></div><ul style="margin:4px 0 0; padding-left:18px;">${prevHtml}</ul>` : ""}`;
+          ${prevHtml ? `<div style="margin-top:8px;"><b>${prevLabel}</b></div><ul style="margin:4px 0 0; padding-left:18px;">${prevHtml}</ul>` : ""}`;
 
         const llmBox = document.getElementById("llmBox");
         if (adv.llm_advice) {

@@ -12,6 +12,7 @@ from torchvision import models
 
 import ml.inference.api as api_module
 from ml.inference.advisories import DISEASE_ADVISORIES, get_disease_advisory
+from ml.inference.soil_advisories import SOIL_ADVISORIES, get_soil_advisory
 
 
 def _create_dummy_checkpoint(path: Path) -> Path:
@@ -126,6 +127,29 @@ def test_uncertain_leaf_triggers_guard_and_gemini_vision(
     assert res_vision.status_code == 200
     assert res_vision.json()["advisory"]["source"] == "gemini_vision"
     assert res_vision.json()["advisory"]["display_name"] == "Mango — Anthracnose"
+
+
+def test_soil_advisories_and_predict_soil_endpoint(tmp_path: Path, monkeypatch) -> None:
+    assert len(SOIL_ADVISORIES) >= 8
+    adv_hi = get_soil_advisory("Black_Soil", language="hi")
+    assert "काली मिट्टी" in adv_hi["display_name"]
+    assert "कपास" in adv_hi["recommended_crops"]
+
+    ckpt = _create_dummy_checkpoint(tmp_path / "soil_dummy.pt")
+    monkeypatch.setattr(api_module, "SOIL_CHECKPOINT", ckpt)
+    api_module.get_model_bundle.cache_clear()
+
+    client = TestClient(api_module.app)
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 64), color=(90, 70, 50)).save(buf, format="PNG")
+    buf.seek(0)
+
+    res = client.post(
+        "/predict-soil?language=en",
+        files={"file": ("soil.png", buf, "image/png")},
+    )
+    assert res.status_code == 200
+    assert res.json()["advisory"]["source"] == "verified_soil_kb"
 
 
 def test_ask_endpoint_fallback_and_mock_llm(monkeypatch) -> None:
