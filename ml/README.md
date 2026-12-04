@@ -38,11 +38,14 @@ ml/
 │   ├── evaluate_model.py        # Evaluate checkpoint on validation set
 │   └── gradcam.py               # Grad-CAM explainability overlay
 ├── inference/
-│   ├── api.py                   # FastAPI server (/, /health, /predict, /ask)
-│   ├── advisories.py            # Bilingual (EN/HI) 4-part farmer advisories
+│   ├── api.py                   # FastAPI server (/, /demo, /health, /predict, /predict-soil, /ask)
+│   ├── advisories.py            # Bilingual (EN/HI) 4-part farmer advisories (38+ classes)
+│   ├── soil_advisories.py       # Bilingual (EN/HI) Indian soil & crop recommendations
 │   ├── llm_advisor.py           # Hybrid AI + offline fallback advisor
 │   ├── predict.py               # Single-image Top-K prediction CLI
-│   └── static/index.html        # Interactive bilingual web demo UI
+│   └── static/
+│       ├── home.html            # Main landing page (/)
+│       └── index.html           # Interactive Leaf & Soil demo UI (/demo)
 └── tests/                       # Unit tests (pytest)
 ```
 
@@ -69,6 +72,7 @@ ml/
   ```powershell
   uvicorn ml.inference.api:app --reload
   ```
+  (Open **http://127.0.0.1:8000/** or **http://127.0.0.1:8000/demo**)
 - **Run ML unit tests:**
   ```powershell
   python -m pytest ml/tests -v
