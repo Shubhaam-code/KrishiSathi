@@ -144,13 +144,17 @@ def analyze_uncertain_soil(
             cleaned = raw.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
             try:
                 parsed = json.loads(cleaned)
-                crops = str(parsed.get("recommended_crops", ""))
-                crops_line = f"उपयुक्त फसलें: {crops}" if lang == "hi" else f"Best Crops: {crops}"
+                raw_crops = parsed.get("recommended_crops", "")
+                crops = (
+                    ", ".join(str(c) for c in raw_crops)
+                    if isinstance(raw_crops, list)
+                    else str(raw_crops)
+                )
                 return {
                     "display_name": str(parsed.get("display_name", "Soil Analysis")),
                     "is_healthy": True,
                     "summary": str(parsed.get("summary", "")),
-                    "why_it_happened": crops_line,
+                    "why_it_happened": crops,
                     "recommended_crops": crops,
                     "actions": list(parsed.get("actions", [])),
                     "prevention": list(parsed.get("prevention", [])),

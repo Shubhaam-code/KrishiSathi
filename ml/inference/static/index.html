@@ -198,6 +198,7 @@
     let currentLang = "en";
     let currentMode = "leaf";
     let lastPrediction = null;
+    let predictionCache = {};
 
     const UI_TEXT = {
       en: {
@@ -224,6 +225,7 @@
         apiOffline: "API Offline",
         confPrefix: "Confidence",
         aiVerified: "AI Leaf Analysis",
+        aiSoilVerified: "AI Soil Analysis",
         srcVision: "KrishiSathi AI Vision",
         srcHybrid: "KrishiSathi Hybrid AI",
         srcGuard: "Low Confidence Guard",
@@ -264,6 +266,7 @@
         apiOffline: "API ऑफ़लाइन",
         confPrefix: "विश्वास (Confidence)",
         aiVerified: "AI पत्ती जांच",
+        aiSoilVerified: "AI मिट्टी जांच",
         srcVision: "कृषिसाथी AI विज़न",
         srcHybrid: "कृषिसाथी हाइब्रिड AI",
         srcGuard: "कम विश्वास चेतावनी",
@@ -372,6 +375,7 @@
     function handleFile(file) {
       selectedFile = file;
       lastPrediction = null;
+      predictionCache = {};
       origPreview.src = URL.createObjectURL(file);
       origPreview.style.display = "block";
       origPlaceholder.style.display = "none";
@@ -381,11 +385,72 @@
       predictBtn.disabled = false;
     }
 
+    function renderPrediction(data) {
+      const t = UI_TEXT[currentLang];
+      lastPrediction = data;
+      emptyState.style.display = "none";
+      resultBox.style.display = "block";
+      const adv = data.advisory || {};
+      document.getElementById("predClass").textContent =
+        adv.display_name || formatLabel(data.predicted_class);
+      document.getElementById("predConf").textContent =
+        adv.source === "gemini_vision"
+          ? (currentMode === "soil" ? t.aiSoilVerified : t.aiVerified)
+          : `${t.confPrefix}: ${(data.confidence * 100).toFixed(2)}%`;
+
+      document.getElementById("topKList").innerHTML = data.top_k.map((item) => {
+        const pct = (item.confidence * 100).toFixed(2);
+        return `
+          <div class="bar-item">
+            <div class="bar-head"><span>${formatLabel(item.class)}</span><span><b>${pct}%</b></span></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join("");
+
+      if (data.gradcam_base64) {
+        camPreview.src = `data:image/png;base64,${data.gradcam_base64}`;
+        camPreview.style.display = "block";
+        camPlaceholder.style.display = "none";
+      }
+
+      const actionsHtml = (adv.actions || [])
+        .map((step) => `<li style="margin:4px 0;">${step}</li>`)
+        .join("");
+      const prevHtml = (adv.prevention || [])
+        .map((step) => `<li style="margin:4px 0;">${step}</li>`)
+        .join("");
+      const whyLabel = currentMode === "soil" ? t.soilCrops : t.whyHappened;
+      const prevLabel = currentMode === "soil" ? t.soilCare : t.futurePrevention;
+      document.getElementById("advisoryBox").innerHTML = `
+        <div><b>${t.whatHappened}</b> ${adv.summary || ""}</div>
+        ${adv.why_it_happened ? `<div style="margin-top:8px;"><b>${whyLabel}</b> ${adv.why_it_happened}</div>` : ""}
+        <div style="margin-top:8px;"><b>${t.whatToDo}</b></div>
+        <ul style="margin:4px 0 0; padding-left:18px;">${actionsHtml}</ul>
+        ${prevHtml ? `<div style="margin-top:8px;"><b>${prevLabel}</b></div><ul style="margin:4px 0 0; padding-left:18px;">${prevHtml}</ul>` : ""}`;
+
+      const llmBox = document.getElementById("llmBox");
+      if (adv.llm_advice) {
+        llmBox.style.display = "block";
+        llmBox.innerHTML = `<b>${t.aiTip}</b> ${adv.llm_advice}`;
+      } else {
+        llmBox.style.display = "none";
+      }
+    }
+
     async function runPrediction() {
       if (!selectedFile) return;
+      const cacheKey = `${currentMode}_${currentLang}`;
+      if (predictionCache[cacheKey]) {
+        renderPrediction(predictionCache[cacheKey]);
+        return;
+      }
+
       const t = UI_TEXT[currentLang];
       predictBtn.disabled = true;
       predictBtn.textContent = t.analyzing;
+      emptyState.style.display = "block";
+      emptyState.innerHTML = `<b>${t.analyzing}</b>`;
+      resultBox.style.display = "none";
 
       try {
         const formData = new FormData();
@@ -397,55 +462,8 @@
         );
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Prediction failed");
-        lastPrediction = data;
-
-        emptyState.style.display = "none";
-        resultBox.style.display = "block";
-        const adv = data.advisory || {};
-        document.getElementById("predClass").textContent =
-          adv.display_name || formatLabel(data.predicted_class);
-        document.getElementById("predConf").textContent =
-          adv.source === "gemini_vision"
-            ? t.aiVerified
-            : `${t.confPrefix}: ${(data.confidence * 100).toFixed(2)}%`;
-
-        document.getElementById("topKList").innerHTML = data.top_k.map((item) => {
-          const pct = (item.confidence * 100).toFixed(2);
-          return `
-            <div class="bar-item">
-              <div class="bar-head"><span>${formatLabel(item.class)}</span><span><b>${pct}%</b></span></div>
-              <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
-            </div>`;
-        }).join("");
-
-        if (data.gradcam_base64) {
-          camPreview.src = `data:image/png;base64,${data.gradcam_base64}`;
-          camPreview.style.display = "block";
-          camPlaceholder.style.display = "none";
-        }
-
-        const actionsHtml = (adv.actions || [])
-          .map((step) => `<li style="margin:4px 0;">${step}</li>`)
-          .join("");
-        const prevHtml = (adv.prevention || [])
-          .map((step) => `<li style="margin:4px 0;">${step}</li>`)
-          .join("");
-        const whyLabel = currentMode === "soil" ? t.soilCrops : t.whyHappened;
-        const prevLabel = currentMode === "soil" ? t.soilCare : t.futurePrevention;
-        document.getElementById("advisoryBox").innerHTML = `
-          <div><b>${t.whatHappened}</b> ${adv.summary || ""}</div>
-          ${adv.why_it_happened ? `<div style="margin-top:8px;"><b>${whyLabel}</b> ${adv.why_it_happened}</div>` : ""}
-          <div style="margin-top:8px;"><b>${t.whatToDo}</b></div>
-          <ul style="margin:4px 0 0; padding-left:18px;">${actionsHtml}</ul>
-          ${prevHtml ? `<div style="margin-top:8px;"><b>${prevLabel}</b></div><ul style="margin:4px 0 0; padding-left:18px;">${prevHtml}</ul>` : ""}`;
-
-        const llmBox = document.getElementById("llmBox");
-        if (adv.llm_advice) {
-          llmBox.style.display = "block";
-          llmBox.innerHTML = `<b>${t.aiTip}</b> ${adv.llm_advice}`;
-        } else {
-          llmBox.style.display = "none";
-        }
+        predictionCache[cacheKey] = data;
+        renderPrediction(data);
       } catch (err) {
         alert(err.message);
       } finally {
