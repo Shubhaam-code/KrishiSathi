@@ -17,6 +17,11 @@ from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
+try:
+    import pillow_avif  # noqa: F401
+except ImportError:
+    pass
+
 from ml.evaluation.evaluate_model import load_trained_model
 from ml.evaluation.gradcam import compute_gradcam_heatmap
 from ml.inference.llm_advisor import (
