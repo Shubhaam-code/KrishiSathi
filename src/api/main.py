@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import AsyncIterator, Dict
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 
 from src.api.routes import api_v1_router
 from src.api.schemas import ErrorResponse
@@ -75,9 +77,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "service": cfg.app_name,
             "version": cfg.app_version,
             "api_v1": cfg.api_v1_prefix,
+            "market_ui": "/market-ui",
             "docs": cfg.docs_url,
             "redoc": cfg.redoc_url,
         }
+
+    market_ui_path = Path(__file__).resolve().parents[1] / "modules" / "market_intelligence" / "static" / "index.html"
+
+    @application.get("/market-ui", include_in_schema=False)
+    async def market_ui() -> FileResponse:
+        """Serve the basic Market Price Intelligence web UI."""
+        if not market_ui_path.is_file():
+            raise HTTPException(status_code=404, detail="Market UI not found.")
+        return FileResponse(market_ui_path)
 
     application.include_router(api_v1_router, prefix=cfg.api_v1_prefix)
     return application
