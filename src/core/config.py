@@ -37,6 +37,10 @@ class Settings(BaseSettings):
         ]
     )
     log_level: str = Field(default="INFO")
+    data_store_path: str = Field(default=".krishisathi-data.sqlite3")
+    agmarknet_api_url: str = Field(default="https://api.agmarknet.gov.in/v1")
+    market_data_freshness_minutes: int = Field(default=360, ge=1)
+    market_data_lookback_days: int = Field(default=7, ge=0, le=31)
 
     model_config = SettingsConfigDict(
         env_file=".env",
