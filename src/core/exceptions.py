@@ -122,6 +122,21 @@ def _error_payload(
     return {"success": False, "error": error_body}
 
 
+def _json_safe_validation_errors(errors: list[Dict[str, Any]]) -> list[Dict[str, Any]]:
+    """Convert exception objects in Pydantic error context to JSON-safe text."""
+    safe_errors = []
+    for error in errors:
+        safe_error = dict(error)
+        context = safe_error.get("ctx")
+        if isinstance(context, dict):
+            safe_error["ctx"] = {
+                key: str(value) if isinstance(value, Exception) else value
+                for key, value in context.items()
+            }
+        safe_errors.append(safe_error)
+    return safe_errors
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Attach standardized exception handlers to the FastAPI application."""
 
@@ -160,7 +175,7 @@ def register_exception_handlers(app: FastAPI) -> None:
                 request=request,
                 error_code="VALIDATION_ERROR",
                 message="Request validation failed.",
-                details=exc.errors(),
+                details=_json_safe_validation_errors(exc.errors()),
             ),
         )
 

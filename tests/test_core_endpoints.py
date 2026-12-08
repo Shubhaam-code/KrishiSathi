@@ -152,11 +152,11 @@ def test_irrigation_and_market_prices_db_endpoints(tmp_path: Path) -> None:
         assert irr_missing_farm.status_code == 404
         assert irr_missing_farm.json()["error"]["code"] == "NOT_FOUND"
 
-        market_all = client.get("/api/v1/market/prices")
+        market_all = client.get("/api/v1/market/summary")
         assert market_all.status_code == 200
         assert market_all.json()["data"]["count"] == 3
 
-        market_filtered = client.get("/api/v1/market/prices?crop_name=Wheat&state=Madhya")
+        market_filtered = client.get("/api/v1/market/summary?crop_name=Wheat&state=Madhya")
         assert market_filtered.status_code == 200
         m_data = market_filtered.json()["data"]
         assert m_data["count"] == 1
