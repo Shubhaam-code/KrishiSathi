@@ -1,0 +1,364 @@
+:root {
+  --ks-primary: #15803d;
+  --ks-primary-hover: #166534;
+  --ks-primary-soft: #dcfce7;
+  --ks-secondary: #d97706;
+  --ks-secondary-hover: #b45309;
+  --ks-danger: #dc2626;
+  --ks-danger-hover: #b91c1c;
+  --ks-surface: #ffffff;
+  --ks-surface-subtle: #f8fafc;
+  --ks-border: #e2e8f0;
+  --ks-text: #0f172a;
+  --ks-text-muted: #475569;
+  --ks-radius-sm: 6px;
+  --ks-radius-md: 10px;
+  --ks-radius-lg: 14px;
+  --ks-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --ks-shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+.ks-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--ks-radius-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  font-family: inherit;
+}
+
+.ks-btn:focus-visible,
+.ks-input:focus-visible,
+.ks-select:focus-visible {
+  outline: 2px solid var(--ks-primary);
+  outline-offset: 2px;
+}
+
+.ks-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ks-btn--sm {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.ks-btn--md {
+  padding: 0.6rem 1.1rem;
+  font-size: 0.95rem;
+}
+
+.ks-btn--lg {
+  padding: 0.8rem 1.4rem;
+  font-size: 1.05rem;
+}
+
+.ks-btn--full {
+  width: 100%;
+}
+
+.ks-btn--primary {
+  background: var(--ks-primary);
+  color: #ffffff;
+}
+
+.ks-btn--primary:hover:not(:disabled) {
+  background: var(--ks-primary-hover);
+}
+
+.ks-btn--secondary {
+  background: var(--ks-secondary);
+  color: #ffffff;
+}
+
+.ks-btn--secondary:hover:not(:disabled) {
+  background: var(--ks-secondary-hover);
+}
+
+.ks-btn--outline {
+  background: transparent;
+  border-color: var(--ks-border);
+  color: var(--ks-text);
+}
+
+.ks-btn--outline:hover:not(:disabled) {
+  background: var(--ks-surface-subtle);
+}
+
+.ks-btn--ghost {
+  background: transparent;
+  color: var(--ks-primary);
+}
+
+.ks-btn--ghost:hover:not(:disabled) {
+  background: var(--ks-primary-soft);
+}
+
+.ks-btn--danger {
+  background: var(--ks-danger);
+  color: #ffffff;
+}
+
+.ks-btn--danger:hover:not(:disabled) {
+  background: var(--ks-danger-hover);
+}
+
+/* Inputs & Selects */
+.ks-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-align: left;
+}
+
+.ks-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ks-text);
+}
+
+.ks-required {
+  color: var(--ks-danger);
+  margin-left: 0.2rem;
+}
+
+.ks-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ks-input,
+.ks-select {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--ks-border);
+  border-radius: var(--ks-radius-md);
+  background: var(--ks-surface);
+  color: var(--ks-text);
+  font-size: 0.95rem;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.ks-input--with-left {
+  padding-left: 2.25rem;
+}
+
+.ks-input-icon-left {
+  position: absolute;
+  left: 0.75rem;
+  color: var(--ks-text-muted);
+  display: inline-flex;
+}
+
+.ks-input--error {
+  border-color: var(--ks-danger);
+}
+
+.ks-helper {
+  font-size: 0.8rem;
+  color: var(--ks-text-muted);
+}
+
+.ks-error-text {
+  font-size: 0.8rem;
+  color: var(--ks-danger);
+  font-weight: 500;
+}
+
+/* Card */
+.ks-card {
+  background: var(--ks-surface);
+  border-radius: var(--ks-radius-lg);
+  border: 1px solid var(--ks-border);
+  overflow: hidden;
+  text-align: left;
+}
+
+.ks-card--elevated {
+  box-shadow: var(--ks-shadow-md);
+}
+
+.ks-card--outlined {
+  box-shadow: var(--ks-shadow-sm);
+}
+
+.ks-card--subtle {
+  background: var(--ks-surface-subtle);
+}
+
+.ks-card__header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--ks-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ks-card__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ks-text);
+}
+
+.ks-card__subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ks-text-muted);
+}
+
+.ks-card__body {
+  padding: 1.25rem;
+}
+
+.ks-card__footer {
+  padding: 0.9rem 1.25rem;
+  background: var(--ks-surface-subtle);
+  border-top: 1px solid var(--ks-border);
+}
+
+/* Form */
+.ks-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ks-form__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.ks-form__section-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ks-text);
+}
+
+.ks-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+.ks-alert {
+  padding: 0.75rem 1rem;
+  border-radius: var(--ks-radius-md);
+  font-size: 0.875rem;
+  border: 1px solid transparent;
+}
+
+.ks-alert--error {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+/* Loader */
+.ks-spinner {
+  display: inline-block;
+  border-radius: 9999px;
+  border: 2.5px solid rgba(21, 128, 61, 0.2);
+  border-top-color: currentColor;
+  animation: ks-spin 0.75s linear infinite;
+}
+
+.ks-loader-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  color: var(--ks-primary);
+}
+
+.ks-skeleton {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  border-radius: var(--ks-radius-sm);
+  animation: ks-shimmer 1.4s ease infinite;
+}
+
+@keyframes ks-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ks-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Layout */
+.ks-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ks-surface-subtle);
+  color: var(--ks-text);
+}
+
+.ks-navbar {
+  background: var(--ks-surface);
+  border-bottom: 1px solid var(--ks-border);
+  padding: 0.85rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ks-navbar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--ks-primary);
+}
+
+.ks-main {
+  flex: 1;
+  padding: 2rem 1rem;
+}
+
+.ks-container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.ks-footer {
+  padding: 1.25rem 1.5rem;
+  border-top: 1px solid var(--ks-border);
+  background: var(--ks-surface);
+  font-size: 0.85rem;
+  color: var(--ks-text-muted);
+  text-align: center;
+}
+
+.ks-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.ks-stack {
+  display: flex;
+}
