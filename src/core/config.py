@@ -36,7 +36,14 @@ class Settings(BaseSettings):
             "http://127.0.0.1:5173",
         ]
     )
+
     log_level: str = Field(default="INFO")
+
+    # JWT Authentication Settings
+    jwt_secret_key: str = Field(default="", repr=False)
+    jwt_algorithm: str = Field(default="HS256")
+    jwt_access_token_expire_minutes: int = Field(default=30, ge=1)
+
     data_store_path: str = Field(default=".krishisathi-data.sqlite3")
     agmarknet_api_url: str = Field(default="https://api.agmarknet.gov.in/v1")
     market_data_freshness_minutes: int = Field(default=360, ge=1)
