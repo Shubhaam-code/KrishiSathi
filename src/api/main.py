@@ -4,17 +4,17 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import AsyncIterator, Dict
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI
 
 from src.api.routes import api_v1_router
 from src.api.schemas import ErrorResponse
 from src.core.config import Settings, get_settings
 from src.core.exceptions import register_exception_handlers
 from src.core.middleware import register_middleware
+from src.services.registry import get_service_registry
+from src.utils.logging import configure_logging
 
 OPENAPI_TAGS = [
     {
@@ -25,15 +25,37 @@ OPENAPI_TAGS = [
         "name": "Health",
         "description": "Service liveness and subsystem readiness probes.",
     },
+    {
+        "name": "Disease Detection",
+        "description": "Crop leaf disease detection and bilingual advisory.",
+    },
+    {
+        "name": "Yield Prediction",
+        "description": "Agronomic crop yield estimation endpoints.",
+    },
+    {
+        "name": "Fertilizer Advice",
+        "description": "NPK deficit analysis and fertilizer dosage recommendations.",
+    },
+    {
+        "name": "Irrigation Guidance",
+        "description": "Soil-moisture and weather-aware irrigation status.",
+    },
+    {
+        "name": "Market Intelligence",
+        "description": "Mandi price lookup and summary analytics.",
+    },
+    {
+        "name": "Profit Estimation",
+        "description": "Farm revenue, cost, ROI, and break-even analysis.",
+    },
 ]
 
 
 def _configure_logging(log_level: str) -> None:
-    """Configure baseline structured logging for the API."""
-    logging.basicConfig(
-        level=getattr(logging, log_level.upper(), logging.INFO),
-        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-    )
+    """Configure JSON console logging and optional rotating file output."""
+    import os
+    configure_logging(log_level, os.getenv("KRISHISATHI_LOG_FILE"))
 
 
 @asynccontextmanager
@@ -42,6 +64,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     logger = logging.getLogger("krishisathi.api")
     logger.info("Starting KrishiSathi Backend API")
     yield
+    await get_service_registry().close()
     logger.info("Shutting down KrishiSathi Backend API")
 
 
@@ -77,22 +100,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "service": cfg.app_name,
             "version": cfg.app_version,
             "api_v1": cfg.api_v1_prefix,
-            "market_ui": "/market-ui",
             "docs": cfg.docs_url,
             "redoc": cfg.redoc_url,
         }
 
-    market_ui_path = Path(__file__).resolve().parents[1] / "modules" / "market_intelligence" / "static" / "index.html"
-
-    @application.get("/market-ui", include_in_schema=False)
-    async def market_ui() -> FileResponse:
-        """Serve the basic Market Price Intelligence web UI."""
-        if not market_ui_path.is_file():
-            raise HTTPException(status_code=404, detail="Market UI not found.")
-        return FileResponse(market_ui_path)
-
     application.include_router(api_v1_router, prefix=cfg.api_v1_prefix)
     return application
-
-
 app = create_app()
