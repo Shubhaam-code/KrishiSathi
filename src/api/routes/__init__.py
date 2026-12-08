@@ -14,3 +14,6 @@ api_v1_router.include_router(health_router)
 api_v1_router.include_router(market_intelligence_router)
 
 __all__ = ["api_v1_router"]
+
+from src.auth.router import router as auth_router
+api_v1_router.include_router(auth_router)
