@@ -15,6 +15,8 @@ from src.api.schemas import ErrorResponse
 from src.core.config import Settings, get_settings
 from src.core.exceptions import register_exception_handlers
 from src.core.middleware import register_middleware
+from src.database.session import db_manager
+from src.services.registry import get_service_registry
 
 OPENAPI_TAGS = [
     {
@@ -24,6 +26,30 @@ OPENAPI_TAGS = [
     {
         "name": "Health",
         "description": "Service liveness and subsystem readiness probes.",
+    },
+    {
+        "name": "Disease Detection",
+        "description": "Crop leaf disease detection and bilingual advisory.",
+    },
+    {
+        "name": "Yield Prediction",
+        "description": "Agronomic crop yield estimation endpoints.",
+    },
+    {
+        "name": "Fertilizer Advice",
+        "description": "NPK deficit analysis and fertilizer dosage recommendations.",
+    },
+    {
+        "name": "Irrigation Guidance",
+        "description": "Soil-moisture and weather-aware irrigation status.",
+    },
+    {
+        "name": "Market Intelligence",
+        "description": "Mandi price lookup and summary analytics.",
+    },
+    {
+        "name": "Profit Estimation",
+        "description": "Farm revenue, cost, ROI, and break-even analysis.",
     },
 ]
 
@@ -42,6 +68,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     logger = logging.getLogger("krishisathi.api")
     logger.info("Starting KrishiSathi Backend API")
     yield
+    await get_service_registry().close()
+    await db_manager.dispose()
     logger.info("Shutting down KrishiSathi Backend API")
 
 
