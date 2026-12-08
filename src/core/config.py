@@ -36,6 +36,7 @@ class Settings(BaseSettings):
             "http://127.0.0.1:5173",
         ]
     )
+
     log_level: str = Field(default="INFO")
     database_url: str = Field(default="sqlite+aiosqlite:///./krishisathi.db")
     sql_echo: bool = Field(default=False)
@@ -47,6 +48,16 @@ class Settings(BaseSettings):
     cache_ttl_seconds: int = Field(default=300, ge=1)
     celery_broker_url: str = Field(default="redis://localhost:6379/1")
     celery_result_backend: str = Field(default="redis://localhost:6379/2")
+
+    # JWT Authentication Settings
+    jwt_secret_key: str = Field(default="", repr=False)
+    jwt_algorithm: str = Field(default="HS256")
+    jwt_access_token_expire_minutes: int = Field(default=30, ge=1)
+
+    data_store_path: str = Field(default=".krishisathi-data.sqlite3")
+    agmarknet_api_url: str = Field(default="https://api.agmarknet.gov.in/v1")
+    market_data_freshness_minutes: int = Field(default=360, ge=1)
+    market_data_lookback_days: int = Field(default=7, ge=0, le=31)
 
     model_config = SettingsConfigDict(
         env_file=".env",
