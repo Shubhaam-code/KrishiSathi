@@ -1,0 +1,114 @@
+"""Authentication and authorization API endpoints."""
+
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from src.auth.dependencies import get_current_user, require_roles
+from src.auth.repository import (
+    UserAlreadyExistsError,
+    create_user,
+    get_user_by_username,
+)
+from src.auth.schemas import (
+    UserRegister,
+    UserLogin,
+    UserResponse,
+    UserRole,
+    TokenResponse,
+)
+from src.auth.security import (
+    hash_password,
+    verify_password,
+    create_access_token,
+    get_jwt_secret,
+)
+
+
+router = APIRouter(
+    prefix="/auth",
+    tags=["Authentication"],
+)
+
+# Used to reduce username enumeration through login timing.
+DUMMY_PASSWORD_HASH = hash_password("unused-dummy-password")
+
+
+@router.post(
+    "/register",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def register(data: UserRegister) -> UserResponse:
+    """Register a new farmer account."""
+
+    get_jwt_secret()
+
+    try:
+        user = create_user(
+            username=data.username,
+            password_hash=hash_password(data.password),
+        )
+    except UserAlreadyExistsError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Username already exists.",
+        )
+
+    return UserResponse(**user)
+
+
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+)
+def login(data: UserLogin) -> TokenResponse:
+    """Authenticate a user and generate a JWT token."""
+
+    user = get_user_by_username(data.username)
+
+    stored_hash = (
+        user["password_hash"]
+        if user is not None
+        else DUMMY_PASSWORD_HASH
+    )
+
+    valid_password = verify_password(
+        data.password,
+        stored_hash,
+    )
+
+    if user is None or not valid_password:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    token = create_access_token(user["id"])
+
+    return TokenResponse(access_token=token)
+
+
+@router.get(
+    "/me",
+    response_model=UserResponse,
+)
+def get_profile(
+    current_user: UserResponse = Depends(get_current_user),
+) -> UserResponse:
+    """Return the authenticated user's profile."""
+
+    return current_user
+
+
+@router.get("/admin")
+def admin_access(
+    current_user: UserResponse = Depends(
+        require_roles(UserRole.ADMIN)
+    ),
+) -> dict:
+    """Demonstrate admin-only endpoint protection."""
+
+    return {
+        "message": "Admin access granted.",
+        "username": current_user.username,
+    }

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KrishiSathi — Market Price Intelligence</title>
+  <style>
+    :root {
+      --bg: #f4f7f2;
+      --card: #ffffff;
+      --primary: #1b6b3a;
+      --primary-dark: #14522c;
+      --text: #1c241e;
+      --muted: #5a685e;
+      --border: #dce5da;
+      --accent-bg: #eaf5ee;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px 16px; }
+    .container { max-width: 980px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 1.55rem; color: var(--primary-dark); }
+    .nav-link {
+      text-decoration: none; padding: 7px 14px; border-radius: 8px;
+      background: var(--accent-bg); color: var(--primary-dark); font-weight: 600; font-size: 0.88rem;
+      border: 1px solid #b9dfc5;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 780px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04); margin-bottom: 18px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.1rem; color: var(--primary-dark); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.9rem; background: #fafcf9;
+    }
+    button {
+      margin-top: 12px; width: 100%; padding: 10px 14px; border: none; border-radius: 9px;
+      background: var(--primary); color: #fff; font-weight: 600; font-size: 0.95rem; cursor: pointer;
+    }
+    button:hover { background: var(--primary-dark); }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem;
+      font-weight: 700; background: var(--accent-bg); color: var(--primary-dark);
+    }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { background: #f6faf6; color: var(--primary-dark); }
+    .msg-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+      background: #f6faf6; border: 1px solid var(--border); font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>KrishiSathi — Market Price Intelligence</h1>
+        <div class="muted">Search live/cached AGMARKNET mandi prices, add observations, and view trends</div>
+      </div>
+      <a class="nav-link" href="/docs" target="_blank">API Docs (/docs) &rarr;</a>
+    </header>
+
+    <div class="grid">
+      <!-- Search Mandi Prices -->
+      <div class="card">
+        <h2>Search Mandi Prices (Live / Cached)</h2>
+        <div class="form-grid">
+          <div>
+            <label>Crop *</label>
+            <input id="sCrop" type="text" value="Wheat" placeholder="e.g. Wheat, Tomato" />
+          </div>
+          <div>
+            <label>State *</label>
+            <input id="sState" type="text" value="Madhya Pradesh" placeholder="e.g. Madhya Pradesh" />
+          </div>
+          <div>
+            <label>District (Optional)</label>
+            <input id="sDistrict" type="text" placeholder="e.g. Indore" />
+          </div>
+          <div>
+            <label>Market Date (Optional)</label>
+            <input id="sDate" type="date" />
+          </div>
+        </div>
+        <button id="searchBtn" type="button">Search Mandi Prices</button>
+        <div id="searchStatus" class="msg-box" style="display:none;"></div>
+      </div>
+
+      <!-- Add Manual Mandi Price -->
+      <div class="card">
+        <h2>Add Manual Mandi Observation</h2>
+        <div class="form-grid">
+          <div>
+            <label>Crop *</label>
+            <input id="aCrop" type="text" value="Wheat" />
+          </div>
+          <div>
+            <label>Mandi *</label>
+            <input id="aMandi" type="text" value="Indore Mandi" />
+          </div>
+          <div>
+            <label>District *</label>
+            <input id="aDistrict" type="text" value="Indore" />
+          </div>
+          <div>
+            <label>State *</label>
+            <input id="aState" type="text" value="Madhya Pradesh" />
+          </div>
+          <div>
+            <label>Date *</label>
+            <input id="aDate" type="date" value="2026-12-04" />
+          </div>
+          <div>
+            <label>Min Price (INR/qtl) *</label>
+            <input id="aMin" type="number" value="2350" />
+          </div>
+          <div>
+            <label>Modal Price (INR/qtl) *</label>
+            <input id="aModal" type="number" value="2500" />
+          </div>
+          <div>
+            <label>Max Price (INR/qtl) *</label>
+            <input id="aMax" type="number" value="2650" />
+          </div>
+        </div>
+        <button id="addBtn" type="button">Save Mandi Price</button>
+        <div id="addStatus" class="msg-box" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- Results Table & Trend -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 style="margin:0;">Mandi Price Results &amp; Comparison</h2>
+        <button id="trendBtn" type="button" style="width:auto; margin:0; padding:7px 14px; font-size:0.85rem;">
+          Load Crop Trend (GET /prices)
+        </button>
+      </div>
+      <div id="resultsArea" class="muted" style="margin-top:12px;">
+        Click <b>Search Mandi Prices</b> or <b>Save Mandi Price</b> to view records.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const resultsArea = document.getElementById("resultsArea");
+    const searchStatus = document.getElementById("searchStatus");
+    const addStatus = document.getElementById("addStatus");
+
+    function renderRecordsTable(records, extraHtml = "") {
+      if (!records || !records.length) {
+        resultsArea.innerHTML = `${extraHtml}<div class="muted" style="margin-top:8px;">No mandi records found.</div>`;
+        return;
+      }
+      const rows = records.map((r) => `
+        <tr>
+          <td><b>${r.crop}</b></td>
+          <td>${r.mandi}</td>
+          <td>${r.district}, ${r.state}</td>
+          <td>${r.market_date || r.date}</td>
+          <td>${r.min_price ?? "-"}</td>
+          <td><b>${r.modal_price}</b></td>
+          <td>${r.max_price ?? "-"}</td>
+          <td><span class="badge">${r.source}</span></td>
+        </tr>
+      `).join("");
+      resultsArea.innerHTML = `
+        ${extraHtml}
+        <table>
+          <thead>
+            <tr>
+              <th>Crop</th><th>Mandi</th><th>Location</th><th>Date</th>
+              <th>Min</th><th>Modal</th><th>Max</th><th>Source</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+
+    document.getElementById("searchBtn").addEventListener("click", async () => {
+      const payload = {
+        crop: document.getElementById("sCrop").value.trim(),
+        state: document.getElementById("sState").value.trim(),
+        district: document.getElementById("sDistrict").value.trim() || null,
+        market_date: document.getElementById("sDate").value || null,
+      };
+      searchStatus.style.display = "block";
+      searchStatus.textContent = "Searching...";
+      try {
+        const res = await fetch("/api/v1/market/prices/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Search failed");
+        searchStatus.innerHTML = `<span class="badge">${data.status}</span> ${data.message}`;
+        renderRecordsTable(data.records);
+      } catch (err) {
+        searchStatus.textContent = "Error: " + err.message;
+      }
+    });
+
+    document.getElementById("addBtn").addEventListener("click", async () => {
+      const payload = {
+        crop: document.getElementById("aCrop").value.trim(),
+        mandi: document.getElementById("aMandi").value.trim(),
+        district: document.getElementById("aDistrict").value.trim(),
+        state: document.getElementById("aState").value.trim(),
+        market_date: document.getElementById("aDate").value,
+        min_price: Number(document.getElementById("aMin").value),
+        modal_price: Number(document.getElementById("aModal").value),
+        max_price: Number(document.getElementById("aMax").value),
+        unit: "INR/quintal",
+        source: "manual",
+      };
+      addStatus.style.display = "block";
+      addStatus.textContent = "Saving...";
+      try {
+        const res = await fetch("/api/v1/market/prices", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Save failed");
+        addStatus.innerHTML = `<span class="badge">Saved #${data.id}</span> ${data.crop} @ ${data.mandi} (${data.modal_price} ${data.unit})`;
+        document.getElementById("trendBtn").click();
+      } catch (err) {
+        addStatus.textContent = "Error: " + err.message;
+      }
+    });
+
+    document.getElementById("trendBtn").addEventListener("click", async () => {
+      const crop = encodeURIComponent(document.getElementById("sCrop").value.trim() || "Wheat");
+      try {
+        const res = await fetch(`/api/v1/market/prices?crop=${crop}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to load trend");
+        const compHtml = data.comparison.length
+          ? `<div class="msg-box"><b>Mandi Comparison (${data.count} records):</b> ` +
+            data.comparison.map((c) => `${c.mandi}: <b>${c.latest_modal_price}</b> ${c.unit}`).join(" | ") +
+            `</div>`
+          : "";
+        renderRecordsTable(data.records, compHtml);
+      } catch (err) {
+        resultsArea.textContent = "Error: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>

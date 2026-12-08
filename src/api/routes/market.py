@@ -28,10 +28,10 @@ class MarketPricesSummary(BaseModel):
 
 
 @router.get(
-    "/prices",
+    "/summary",
     response_model=APIResponse[MarketPricesSummary],
-    summary="Query mandi market prices",
-    description="Retrieve crop mandi prices filtered by crop name, state, or district.",
+    summary="Query stored mandi market price summary",
+    description="Retrieve stored crop mandi prices from the SQLAlchemy database filtered by crop name, state, or district.",
 )
 async def list_market_prices(
     crop_name: Optional[str] = Query(default=None, min_length=1, max_length=100),
