@@ -336,6 +336,30 @@ def test_agmarknet_record_mapping_accepts_common_date_formats() -> None:
     assert mapped.modal_price == 2100
 
 
+def test_agmarknet_price_parser_accepts_list_and_empty_success_responses() -> None:
+    rows = [{"mkt_name": "Bhopal", "modal_price_wt": "2100"}]
+
+    assert MarketIntelligenceService._extract_agmarknet_price_rows(
+        {"status": True, "data": rows}
+    ) == rows
+    assert MarketIntelligenceService._extract_agmarknet_price_rows(
+        {"status": True, "data": {"records": []}}
+    ) == []
+    assert MarketIntelligenceService._extract_agmarknet_price_rows(
+        {"status": True, "data": None}
+    ) == []
+    assert MarketIntelligenceService._extract_agmarknet_price_rows(
+        {"status": False, "message": "No data available."}
+    ) == []
+
+
+def test_agmarknet_price_parser_explains_unsupported_response_shape() -> None:
+    with pytest.raises(AgmarknetUnavailable, match="unsupported price response"):
+        MarketIntelligenceService._extract_agmarknet_price_rows(
+            {"status": True, "data": {"unexpected": []}}
+        )
+
+
 def test_agmarknet_import_fetches_maps_and_persists_records(tmp_path, monkeypatch) -> None:
     from src.modules.market_intelligence import service as market_service_module
 
