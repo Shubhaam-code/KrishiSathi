@@ -22,6 +22,27 @@ jobs:
         with:
           name: backend-coverage
           path: coverage.xml
+  ml-tests:
+    runs-on: ubuntu-latest
+    env:
+      # Keep LLM advisor on its offline fallback; never call Gemini from CI.
+      GEMINI_API_KEY: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+            ml/requirements-ml.txt
+      - run: python -m pip install --upgrade pip
+      - run: pip install -r requirements-dev.txt
+      # CPU-only wheels: avoids downloading the multi-GB CUDA build of torch.
+      - run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r ml/requirements-ml.txt
+      - run: pytest ml/tests
   frontend-build:
     runs-on: ubuntu-latest
     defaults:
