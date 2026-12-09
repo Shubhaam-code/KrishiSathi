@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { AnalyticsDashboard } from './components/Dashboard/AnalyticsDashboard';
 import {
   AppShell,
   Button,
@@ -77,6 +78,8 @@ export function App() {
               <code>src/components/common/</code>.
             </p>
           </div>
+
+          <AnalyticsDashboard />
 
           <Grid minChildWidth="320px">
             <Card variant="elevated">

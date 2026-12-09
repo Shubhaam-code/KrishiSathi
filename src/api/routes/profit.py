@@ -77,3 +77,15 @@ async def estimate_profit(
         breakeven_price_per_quintal_inr=round(breakeven_price, 2),
     )
     return APIResponse(message="Profit estimation computed.", data=result)
+
+# Scenario comparison endpoint is implemented by the analytics module (Issue #12).
+from src.modules.profit_analysis import ProfitAnalysisInput, analyze_profit
+
+@router.post(
+    "/compare",
+    summary="Compare traditional and AI-assisted cultivation economics",
+    description="Compare revenue, costs, net profit, ROI and break-even price under explicit scenario assumptions.",
+)
+async def compare_profit(payload: ProfitAnalysisInput) -> APIResponse[dict]:
+    result = analyze_profit(payload)
+    return APIResponse(message="Profit scenarios compared.", data=result)

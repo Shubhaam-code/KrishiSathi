@@ -4,19 +4,18 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import AsyncIterator, Dict
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI
 
 from src.api.routes import api_v1_router
 from src.api.schemas import ErrorResponse
 from src.core.config import Settings, get_settings
 from src.core.exceptions import register_exception_handlers
 from src.core.middleware import register_middleware
-from src.database.session import db_manager
 from src.services.registry import get_service_registry
+from src.utils.logging import configure_logging
+from src.database.session import db_manager
 
 OPENAPI_TAGS = [
     {
@@ -55,11 +54,9 @@ OPENAPI_TAGS = [
 
 
 def _configure_logging(log_level: str) -> None:
-    """Configure baseline structured logging for the API."""
-    logging.basicConfig(
-        level=getattr(logging, log_level.upper(), logging.INFO),
-        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-    )
+    """Configure JSON console logging and optional rotating file output."""
+    import os
+    configure_logging(log_level, os.getenv("KRISHISATHI_LOG_FILE"))
 
 
 @asynccontextmanager
@@ -105,22 +102,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "service": cfg.app_name,
             "version": cfg.app_version,
             "api_v1": cfg.api_v1_prefix,
-            "market_ui": "/market-ui",
             "docs": cfg.docs_url,
             "redoc": cfg.redoc_url,
         }
 
-    market_ui_path = Path(__file__).resolve().parents[1] / "modules" / "market_intelligence" / "static" / "index.html"
-
-    @application.get("/market-ui", include_in_schema=False)
-    async def market_ui() -> FileResponse:
-        """Serve the basic Market Price Intelligence web UI."""
-        if not market_ui_path.is_file():
-            raise HTTPException(status_code=404, detail="Market UI not found.")
-        return FileResponse(market_ui_path)
-
     application.include_router(api_v1_router, prefix=cfg.api_v1_prefix)
     return application
-
-
 app = create_app()
