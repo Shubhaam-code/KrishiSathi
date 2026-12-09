@@ -14,6 +14,7 @@ from src.api.routes.system import router as system_router
 from src.api.routes.yield_pred import router as yield_router
 from src.auth.router import router as auth_router
 from src.modules.market_intelligence.router import router as market_intelligence_router
+from src.api.routes.weather import router as weather_router
 
 api_v1_router = APIRouter()
 api_v1_router.include_router(system_router)
@@ -26,5 +27,6 @@ api_v1_router.include_router(irrigation_router)
 api_v1_router.include_router(market_intelligence_router)
 api_v1_router.include_router(market_router)
 api_v1_router.include_router(profit_router)
+api_v1_router.include_router(weather_router)
 
 __all__ = ["api_v1_router"]
