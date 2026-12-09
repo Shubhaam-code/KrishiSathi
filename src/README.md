@@ -18,7 +18,7 @@ src/
 │       ├── yield_pred.py   # POST /api/v1/yield/predict
 │       ├── fertilizer.py   # POST /api/v1/fertilizer/recommend
 │       ├── irrigation.py   # GET  /api/v1/irrigation/status
-│       ├── market.py       # GET  /api/v1/market/prices
+│       ├── market.py       # GET  /api/v1/market/summary
 │       └── profit.py       # POST /api/v1/profit/estimate
 ├── core/
 │   ├── config.py           # Environment-backed Settings (pydantic-settings)
