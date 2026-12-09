@@ -109,12 +109,13 @@ class MarketIntelligenceService:
                         payload = response.json()
                     except (TypeError, ValueError) as exc:
                         raise AgmarknetUnavailable("AGMARKNET returned invalid JSON") from exc
-                    data = payload.get("data", {}) if isinstance(payload, dict) else {}
-                    if not isinstance(data, dict) or not isinstance(data.get("records", []), list):
-                        raise AgmarknetUnavailable("AGMARKNET returned an invalid price response")
-                    page_rows = data.get("records", [])
+                    page_rows = self._extract_agmarknet_price_rows(payload)
                     rows.extend(page_rows[: max(0, limit - len(rows))])
-                    pagination = payload.get("pagination", {}) if isinstance(payload, dict) else {}
+                    pagination = payload.get("pagination", {})
+                    if pagination is None:
+                        pagination = {}
+                    if not isinstance(pagination, dict):
+                        raise AgmarknetUnavailable("AGMARKNET returned invalid pagination data")
                     try:
                         total_pages = int(pagination.get("total_pages", page))
                     except (TypeError, ValueError) as exc:
@@ -141,6 +142,50 @@ class MarketIntelligenceService:
             "imported_at": imported_at, "received": len(rows), "imported": len(stored),
             "records": stored,
         }
+
+    @staticmethod
+    def _extract_agmarknet_price_rows(payload: Any) -> list[dict[str, Any]]:
+        """Read the supported AGMARKNET price response shapes without inventing rows."""
+        if not isinstance(payload, dict):
+            raise AgmarknetUnavailable("AGMARKNET returned an invalid price response")
+        if payload.get("status") is False:
+            message = payload.get("message") or payload.get("error") or "request rejected"
+            normalized_message = " ".join(str(message).casefold().strip(" .!\t\r\n").split())
+            if normalized_message in {
+                "no data available",
+                "no data found",
+                "no records available",
+                "no records found",
+                "no record found",
+            }:
+                return []
+            raise AgmarknetUnavailable(f"AGMARKNET rejected the price request: {message}")
+
+        data = payload.get("data")
+        if isinstance(data, list):
+            candidates: Any = data
+        elif isinstance(data, dict):
+            candidates = next(
+                (data[key] for key in ("records", "rows", "results") if key in data),
+                None,
+            )
+            # Some successful no-result responses omit `records` entirely.
+            if candidates is None and not data:
+                candidates = []
+        elif data is None and payload.get("status") is True:
+            candidates = []
+        else:
+            candidates = None
+
+        if candidates is None:
+            data_keys = sorted(data.keys()) if isinstance(data, dict) else []
+            raise AgmarknetUnavailable(
+                "AGMARKNET returned an unsupported price response "
+                f"(data_type={type(data).__name__}, data_keys={data_keys})"
+            )
+        if not isinstance(candidates, list) or any(not isinstance(row, dict) for row in candidates):
+            raise AgmarknetUnavailable("AGMARKNET returned invalid price records")
+        return candidates
 
     @staticmethod
     async def _get_agmarknet_filters(client: httpx.AsyncClient, base_url: str) -> dict[str, Any]:
