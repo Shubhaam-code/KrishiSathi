@@ -41,6 +41,16 @@ class Settings(BaseSettings):
     agmarknet_api_url: str = Field(default="https://api.agmarknet.gov.in/v1")
     market_data_freshness_minutes: int = Field(default=360, ge=1)
     market_data_lookback_days: int = Field(default=7, ge=0, le=31)
+    database_url: str = Field(default="sqlite+aiosqlite:///./krishisathi.db")
+    sql_echo: bool = Field(default=False)
+    db_pool_size: int = Field(default=10, ge=1)
+    db_max_overflow: int = Field(default=20, ge=0)
+    db_pool_timeout: int = Field(default=30, ge=1)
+    db_pool_recycle: int = Field(default=1800, ge=60)
+    redis_url: str = Field(default="redis://localhost:6379/0")
+    cache_ttl_seconds: int = Field(default=300, ge=1)
+    celery_broker_url: str = Field(default="redis://localhost:6379/1")
+    celery_result_backend: str = Field(default="redis://localhost:6379/2")
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -15,6 +15,7 @@ from src.core.exceptions import register_exception_handlers
 from src.core.middleware import register_middleware
 from src.services.registry import get_service_registry
 from src.utils.logging import configure_logging
+from src.database.session import db_manager
 
 OPENAPI_TAGS = [
     {
@@ -65,6 +66,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     logger.info("Starting KrishiSathi Backend API")
     yield
     await get_service_registry().close()
+    await db_manager.dispose()
     logger.info("Shutting down KrishiSathi Backend API")
 
 
