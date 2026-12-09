@@ -427,7 +427,7 @@ def test_market_api_stores_and_returns_price_analysis(tmp_path, monkeypatch) -> 
 
     assert response.status_code == 201
     assert response.json()["id"] > 0
-    analysis = client.get("/api/v1/market/prices", params={"crop": "tomato"})
+    analysis = client.get("/api/v1/market/prices/analyze", params={"crop": "tomato"})
     assert analysis.status_code == 200
     assert analysis.json()["count"] == 1
     assert analysis.json()["comparison"][0]["latest_modal_price"] == 2100

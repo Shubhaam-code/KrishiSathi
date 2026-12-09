@@ -22,7 +22,7 @@ def add_price(payload: MarketPriceCreate) -> MarketPriceRecord:
     return market_intelligence_service.add_price(payload)
 
 
-@router.get("/prices", response_model=MarketPriceAnalysis,
+@router.get("/prices/analyze", response_model=MarketPriceAnalysis,
             summary="Compare mandi prices and inspect historical trends")
 def analyze_prices(
     crop: str = Query(min_length=1), district: str | None = None, state: str | None = None,

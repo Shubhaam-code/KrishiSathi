@@ -1,7 +1,7 @@
-"""initial models
+﻿"""initial models
 
 Revision ID: 0001
-Revises: 
+Revises:
 Create Date: 2026-12-04 16:07:24.232497
 
 """

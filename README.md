@@ -68,3 +68,12 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## License
 This project is under active development.
+
+## Testing, analytics and monitoring (Alok Nath Singh — Issues #9–#15)
+
+- Testing and CI instructions: [`docs/testing-guide.md`](docs/testing-guide.md)
+- Profit analytics and logging: [`docs/analytics-and-monitoring.md`](docs/analytics-and-monitoring.md)
+- API/model benchmarks: [`tests/benchmarks/README.md`](tests/benchmarks/README.md)
+- Personal progress: [`progress-reports/ALOK_NATH_SINGH.md`](progress-reports/ALOK_NATH_SINGH.md)
+
+Install development dependencies with `pip install -r requirements-dev.txt`, run `python -m pytest`, and build the dashboard with `cd frontend && npm ci && npm run build`.

@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import io
 import os
+import logging
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -31,6 +32,8 @@ from ml.inference.llm_advisor import (
 )
 from ml.inference.predict import build_inference_transform
 from ml.inference.soil_advisories import get_soil_advisory
+
+logger = logging.getLogger("krishisathi.ml.inference")
 
 CONFIDENCE_THRESHOLD = float(os.getenv("KRISHISATHI_CONF_THRESHOLD", "0.45"))
 SOIL_CONFIDENCE_THRESHOLD = float(os.getenv("KRISHISATHI_SOIL_CONF_THRESHOLD", "0.50"))
@@ -289,6 +292,7 @@ async def predict_soil_endpoint(
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
+    logger.info("Soil prediction completed", extra={"event": "ml_prediction", "model_type": "soil", "predicted_class": result.get("predicted_class"), "confidence": result.get("confidence")})
     return {"filename": file.filename, **result}
 
 
@@ -315,6 +319,7 @@ async def predict_endpoint(
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
+    logger.info("Disease prediction completed", extra={"event": "ml_prediction", "model_type": "leaf_disease", "predicted_class": result.get("predicted_class"), "confidence": result.get("confidence")})
     return {"filename": file.filename, **result}
 
 
