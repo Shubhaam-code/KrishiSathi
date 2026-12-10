@@ -47,7 +47,7 @@ def app_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 def register_farmer(client: TestClient, username: str) -> dict[str, str]:
     password = "StrongFarmerPass123"
-    response = client.post("/api/v1/auth/register", json={"username": username, "password": password})
+    response = client.post("/api/v1/auth/register", json={"username": username, "email": f"{username}@example.com", "password": password})
     assert response.status_code == 201, response.text
     login = client.post("/api/v1/auth/login", json={"username": username, "password": password})
     assert login.status_code == 200, login.text

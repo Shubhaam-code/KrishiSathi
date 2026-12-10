@@ -23,6 +23,9 @@ export const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined
 
 const TOKEN_KEY = 'krishisathi.token';
 
+/** Fired when the server rejects our token, so the session can log out and show the login page. */
+export const UNAUTHORIZED_EVENT = 'krishisathi:unauthorized';
+
 export const tokenStore = {
   get(): string | null {
     try {
@@ -132,6 +135,11 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
 
   if (!res.ok) {
     const { code, message } = messageFromBody(parsed, `Request failed (${res.status}).`);
+    // An expired or invalid token on any non-login call ends the session.
+    if (res.status === 401 && token && !path.startsWith('/auth/login')) {
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+      throw new ApiError(401, code, 'Session khatam ho gaya. Dobara login karein.');
+    }
     throw new ApiError(res.status, code, message);
   }
   return parsed as T;
@@ -147,10 +155,11 @@ export const api = {
   health: (signal?: AbortSignal) => enveloped<HealthStatus>('/health', { signal }),
 
   /* auth — these routes return bare objects, not the envelope */
-  register: (username: string, password: string) =>
-    request<User>('/auth/register', { json: { username, password } }),
-  login: (username: string, password: string) =>
-    request<TokenResponse>('/auth/login', { json: { username, password } }),
+  register: (username: string, email: string, password: string) =>
+    request<User>('/auth/register', { json: { username, email, password } }),
+  /** `identifier` may be the username or the account email. */
+  login: (identifier: string, password: string) =>
+    request<TokenResponse>('/auth/login', { json: { username: identifier, password } }),
   me: (signal?: AbortSignal) => request<User>('/auth/me', { signal }),
 
   detectDisease: (file: File, opts: { language: Language; includeGradcam: boolean; topK?: number }) => {
