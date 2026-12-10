@@ -1,137 +1,83 @@
-# Progress Report - Nayansi Anand (24MEI10051)
 
-**Role:** Literature Review & Documentation Lead  
-**Assigned Issues:** 8 issues
+# Progress Report – Nayansi Anand (24MEI10051)
 
----
-
-## Weekly Progress Updates
-
-### Week 1 (Date: __ / __ / 2024)
-
-#### Tasks Completed
-- [ ] Issue #1: Literature Review Documentation
-- [ ] Issue #2: Create Project Documentation Structure
-- [ ] Issue #3: Dataset Research and Documentation
-
-#### Work Done This Week
-```
-Write your detailed work here:
-- Example: Reviewed 10 research papers on AI in agriculture
-- Example: Created documentation structure in /docs folder
-```
-
-#### Challenges Faced
-```
-Write any challenges you encountered:
-- Example: Difficulty finding Indian-specific datasets
-```
-
-#### Next Week Plans
-```
-Write your plans for next week:
-- Example: Complete literature review document
-- Example: Start competitor analysis
-```
-
-#### Hours Spent
-```
-Total hours: __ hours
-```
+**Project:** KrishiSathi AI
+**Role:** Literature Review & Documentation Lead
+**Assigned Issues:** 8
 
 ---
 
-### Week 2 (Date: __ / __ / 2024)
+# Weekly Progress Updates
+
+## Week 1 (03 December – 09 December 2026)
+
+### Tasks Planned
+- [ ] Issue #3: Literature Review Documentation
+- [ ] Issue #4: Project Documentation Structure
+- [ ] Issue #5: Dataset Research and Documentation
 
 #### Tasks Completed
-- [ ] Issue #4: Competitor Analysis Document
-- [ ] Issue #5: Create API Documentation Template
-- [ ] Issue #6: Research IoT Sensor Options
+- [ ] Issue #3: Literature Review
+- [ ] Issue #4: Documentation Structure
+- [ ] Issue #5: Dataset Research
 
 #### Work Done This Week
-```
-Write your detailed work here:
+- Created `docs/literature-review.md`.
+- Prepared a literature review covering crop disease detection, yield prediction, fertilizer recommendation, IoT irrigation, weather advisory, and market-price forecasting.
+- Compiled 30 research references for further verification.
+- Researched existing agricultural platforms, including DeHaat, AgroStar, Fasal, Kisan Sarathi, Bharat VISTAAR and e-NAM.
+- Compared their major features and services.
+- Identified potential improvement areas for KrishiSathi AI.
+- Created docs/competitor-analysis.md.
 
-```
+### Challenges Faced
+(To be updated)
 
-#### Challenges Faced
-```
-Write any challenges you encountered:
+### Learning Outcomes
+(To be updated)
 
-```
+### Next Week Plans
+(To be updated)
 
-#### Next Week Plans
-```
-Write your plans for next week:
-
-```
-
-#### Hours Spent
-```
-Total hours: __ hours
-```
+### Hours Spent
+Total Hours: 0
 
 ---
 
-### Week 3 (Date: __ / __ / 2024)
+## Overall Issue Tracking
 
-#### Tasks Completed
-- [ ] Issue #7: Create User Personas and Journey Maps
-- [ ] Issue #8: Technical Stack Research and Justification
-- [ ] Issue #38: Create Project README (Collaborative)
-
-#### Work Done This Week
-```
-Write your detailed work here:
-
-```
-
-#### Challenges Faced
-```
-Write any challenges you encountered:
-
-```
-
-#### Next Week Plans
-```
-Write your plans for next week:
-
-```
-
-#### Hours Spent
-```
-Total hours: __ hours
-```
+| Issue | Task | Status |
+|---|---|---|
+| #3 | Literature Review | Not Started |
+| #4 | Documentation Structure | Not Started |
+| #5 | Dataset Research | Not Started |
+| #6 | Competitor Analysis | Not Started |
+| #7 | API Documentation | Not Started |
+| #8 | IoT Sensor Research | Not Started |
+| #9 | User Personas & Journey Maps | Not Started |
+| #10 | Technology Stack Research | Not Started |
 
 ---
 
 ## Overall Summary
 
-### Total Issues Assigned: 8
-### Issues Completed: 0/8
-### Issues In Progress: 0/8
-### Issues Not Started: 8/8
+**Total Issues Assigned:** 8
+**Issues Completed:** 0
+**Issues In Progress:** 0
+**Issues Not Started:** 8
 
 ### Key Achievements
-```
-List your major achievements:
-- 
-- 
-```
+(To be updated)
 
 ### Skills Learned
-```
-New skills/technologies learned:
-- 
-- 
-```
+(To be updated)
 
-### Code Contributions
-- **Commits:** 0
-- **Pull Requests:** 0
-- **Lines Added:** 0
-- **Files Created:** 0
+### Contributions
+- Documentation updates:
+- Research contributions:
+- GitHub commits:
+- Pull Requests:
 
 ---
 
-**Last Updated:** __ / __ / 2024
+**Last Updated:** 10 December 2026
