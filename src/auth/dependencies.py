@@ -42,8 +42,21 @@ def get_current_user(
     return UserResponse(
         id=user["id"],
         username=user["username"],
+        email=user.get("email"),
         role=user["role"],
     )
+
+
+def require_authenticated_user(
+    current_user: UserResponse = Depends(get_current_user),
+) -> UserResponse:
+    """Router-level gate: every feature endpoint requires a valid login.
+
+    Kept as its own dependency (instead of reusing ``get_current_user`` directly) so the
+    gate can be identified, documented and, in tests that are not about auth, overridden
+    without weakening the per-route checks that use ``get_current_user``.
+    """
+    return current_user
 
 
 def require_roles(*allowed_roles: UserRole):

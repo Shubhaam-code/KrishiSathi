@@ -84,7 +84,7 @@ def value_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 def farmer_headers(client: TestClient, username: str = "value_farmer") -> dict[str, str]:
     password = "StrongFarmerPass123"
-    registered = client.post("/api/v1/auth/register", json={"username": username, "password": password})
+    registered = client.post("/api/v1/auth/register", json={"username": username, "email": f"{username}@example.com", "password": password})
     assert registered.status_code == 201, registered.text
     logged_in = client.post("/api/v1/auth/login", json={"username": username, "password": password})
     assert logged_in.status_code == 200, logged_in.text

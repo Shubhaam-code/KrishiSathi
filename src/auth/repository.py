@@ -9,7 +9,14 @@ from src.core.config import get_settings
 
 
 class UserAlreadyExistsError(Exception):
-    """Raised when a username already exists."""
+    """Raised when a username or email already exists.
+
+    ``field`` is ``"username"`` or ``"email"`` so the API can say which one clashed.
+    """
+
+    def __init__(self, message: str, field: str = "username") -> None:
+        super().__init__(message)
+        self.field = field
 
 
 @contextmanager
@@ -70,12 +77,21 @@ def initialize_users_table() -> None:
             )
             connection.execute("DROP TABLE users")
             connection.execute("ALTER TABLE users_with_buyer RENAME TO users")
+        # Email was added after the first release: add the column to existing tables.
+        # Existing accounts keep a NULL email and can still sign in with their username.
+        columns = {row["name"] for row in connection.execute("PRAGMA table_info(users)")}
+        if "email" not in columns:
+            connection.execute("ALTER TABLE users ADD COLUMN email TEXT")
+        connection.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email ON users (email COLLATE NOCASE)"
+        )
 
 
 def create_user(
     username: str,
     password_hash: str,
     role: UserRole = UserRole.FARMER,
+    email: str | None = None,
 ) -> dict:
     """Create a user through the shared authentication store."""
     if role not in (UserRole.FARMER, UserRole.BUYER, UserRole.ADMIN):
@@ -83,24 +99,30 @@ def create_user(
     initialize_users_table()
 
     user_id = str(uuid4())
+    email = email.strip().lower() if email else None
 
     try:
         with get_connection() as connection:
             connection.execute(
                 """
                 INSERT INTO users
-                (id, username, password_hash, role)
-                VALUES (?, ?, ?, ?)
+                (id, username, email, password_hash, role)
+                VALUES (?, ?, ?, ?, ?)
                 """,
                 (
                     user_id,
                     username,
+                    email,
                     password_hash,
                     role.value,
                 ),
             )
     except sqlite3.IntegrityError as exc:
         if exc.sqlite_errorcode == sqlite3.SQLITE_CONSTRAINT_UNIQUE:
+            if "email" in str(exc).lower():
+                raise UserAlreadyExistsError(
+                    "An account with this email already exists.", field="email"
+                ) from exc
             raise UserAlreadyExistsError(
                 "Username already exists."
             ) from exc
@@ -109,6 +131,7 @@ def create_user(
     return {
         "id": user_id,
         "username": username,
+        "email": email,
         "role": role.value,
     }
 
@@ -123,6 +146,20 @@ def get_user_by_username(username: str) -> dict | None:
             (username,),
         ).fetchone()
 
+    return dict(user) if user else None
+
+
+def get_user_by_login(identifier: str) -> dict | None:
+    """Find a user by username or, if the identifier contains '@', by email."""
+    identifier = identifier.strip()
+    if "@" not in identifier:
+        return get_user_by_username(identifier)
+    initialize_users_table()
+    with get_connection() as connection:
+        user = connection.execute(
+            "SELECT * FROM users WHERE email = ? COLLATE NOCASE",
+            (identifier.lower(),),
+        ).fetchone()
     return dict(user) if user else None
 
 
