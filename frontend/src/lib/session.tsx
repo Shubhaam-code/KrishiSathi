@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, ApiError, tokenStore } from './api';
+import { api, ApiError, tokenStore, UNAUTHORIZED_EVENT } from './api';
 import type { Language, User } from './types';
 
 interface SessionValue {
   user: User | null;
   /** True while a stored token is being validated against /auth/me on first load. */
   restoring: boolean;
-  login: (username: string, password: string) => Promise<void>;
-  register: (username: string, password: string) => Promise<void>;
+  /** `identifier` is the username or the email. */
+  login: (identifier: string, password: string) => Promise<void>;
+  register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => void;
   language: Language;
   setLanguage: (lang: Language) => void;
@@ -47,15 +48,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => ctrl.abort();
   }, []);
 
-  const login = useCallback(async (username: string, password: string) => {
-    const { access_token } = await api.login(username, password);
+  const login = useCallback(async (identifier: string, password: string) => {
+    const { access_token } = await api.login(identifier, password);
     tokenStore.set(access_token);
     setUser(await api.me());
   }, []);
 
   const register = useCallback(
-    async (username: string, password: string) => {
-      await api.register(username, password);
+    async (username: string, email: string, password: string) => {
+      await api.register(username, email, password);
       await login(username, password);
     },
     [login],
@@ -65,6 +66,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     tokenStore.set(null);
     setUser(null);
   }, []);
+
+  // Server said our token is no longer valid (expired / revoked): drop the session.
+  useEffect(() => {
+    window.addEventListener(UNAUTHORIZED_EVENT, logout);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, logout);
+  }, [logout]);
 
   const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang);

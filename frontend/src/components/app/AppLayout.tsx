@@ -83,7 +83,9 @@ function AccountBlock({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <span className="account__meta">
           <b>{user.username}</b>
-          <small>{user.role === 'admin' ? 'Admin' : 'Kisan'}</small>
+          <small title={user.email ?? undefined}>
+            {user.email ?? (user.role === 'admin' ? 'Admin' : user.role === 'buyer' ? 'Buyer' : 'Kisan')}
+          </small>
         </span>
       )}
       <button type="button" className="icon-btn" onClick={logout} aria-label="Log out" title="Log out">
