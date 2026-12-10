@@ -47,6 +47,10 @@ OPENAPI_TAGS = [
         "description": "Mandi price lookup and summary analytics.",
     },
     {
+        "name": "Buyer Recommendations",
+        "description": "Buyer procurement profiles and crop/quantity/location matching.",
+    },
+    {
         "name": "Profit Estimation",
         "description": "Farm revenue, cost, ROI, and break-even analysis.",
     },

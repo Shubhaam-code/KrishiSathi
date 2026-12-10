@@ -204,4 +204,11 @@ def test_prevent_admin_registration(client):
     )
 
     assert response.status_code == 422
-    
+
+
+def test_buyer_registration_is_not_available_through_farmer_route(client):
+    response = client.post(
+        f"{BASE}/register",
+        json={**USER, "role": "buyer"},
+    )
+    assert response.status_code == 422

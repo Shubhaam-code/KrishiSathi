@@ -6,15 +6,21 @@ from src.auth.dependencies import get_current_user, require_roles
 from src.auth.repository import (
     UserAlreadyExistsError,
     create_user,
+    delete_user_by_id,
     get_user_by_username,
 )
 from src.auth.schemas import (
+    BuyerRegister,
     UserRegister,
     UserLogin,
     UserResponse,
     UserRole,
     TokenResponse,
 )
+from src.database import get_db_session
+from src.models import User as DomainUser, UserRole as DomainUserRole
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 from src.auth.security import (
     hash_password,
     verify_password,
@@ -54,6 +60,59 @@ def register(data: UserRegister) -> UserResponse:
         )
 
     return UserResponse(**user)
+
+
+@router.post(
+    "/register/buyer",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def register_buyer(
+    data: BuyerRegister,
+    session: AsyncSession = Depends(get_db_session),
+) -> UserResponse:
+    """Register a buyer using shared password/JWT auth and link its domain account."""
+    get_jwt_secret()
+    buyer_password_hash = hash_password(data.password)
+    try:
+        auth_user = create_user(
+            username=data.username,
+            password_hash=buyer_password_hash,
+            role=UserRole.BUYER,
+        )
+    except UserAlreadyExistsError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Username already exists.",
+        )
+
+    try:
+        domain_user = DomainUser(
+            auth_user_id=auth_user["id"],
+            full_name=data.full_name,
+            email=str(data.email),
+            phone=data.phone,
+            password_hash=buyer_password_hash,
+            role=DomainUserRole.BUYER,
+            state=data.state,
+            district=data.district,
+            preferred_language=data.preferred_language,
+        )
+        session.add(domain_user)
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        delete_user_by_id(auth_user["id"])
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A buyer account with this email or phone already exists.",
+        ) from exc
+    except Exception:
+        await session.rollback()
+        delete_user_by_id(auth_user["id"])
+        raise
+
+    return UserResponse(**auth_user)
 
 
 @router.post(

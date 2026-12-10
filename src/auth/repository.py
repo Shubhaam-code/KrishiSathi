@@ -31,7 +31,7 @@ def get_connection():
 
 
 def initialize_users_table() -> None:
-    """Create the users table if it does not exist."""
+    """Create or safely migrate the SQLite auth table to include buyer accounts."""
     with get_connection() as connection:
         connection.execute(
             """
@@ -40,19 +40,46 @@ def initialize_users_table() -> None:
                 username TEXT NOT NULL UNIQUE COLLATE NOCASE,
                 password_hash TEXT NOT NULL,
                 role TEXT NOT NULL DEFAULT 'farmer'
-                    CHECK (role IN ('farmer', 'admin')),
+                    CHECK (role IN ('farmer', 'buyer', 'admin')),
                 created_at TEXT NOT NULL
                     DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
+        table = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'"
+        ).fetchone()
+        if table and "'buyer'" not in (table["sql"] or "").casefold():
+            # The old CHECK constraint cannot be altered in place in SQLite.
+            # Rebuild transactionally and copy every existing auth record unchanged.
+            connection.execute(
+                """
+                CREATE TABLE users_with_buyer (
+                    id TEXT PRIMARY KEY,
+                    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    password_hash TEXT NOT NULL,
+                    role TEXT NOT NULL DEFAULT 'farmer'
+                        CHECK (role IN ('farmer', 'buyer', 'admin')),
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            connection.execute(
+                """INSERT INTO users_with_buyer (id, username, password_hash, role, created_at)
+                   SELECT id, username, password_hash, role, created_at FROM users"""
+            )
+            connection.execute("DROP TABLE users")
+            connection.execute("ALTER TABLE users_with_buyer RENAME TO users")
 
 
 def create_user(
     username: str,
     password_hash: str,
+    role: UserRole = UserRole.FARMER,
 ) -> dict:
-    """Create a new user with the default farmer role."""
+    """Create a user through the shared authentication store."""
+    if role not in (UserRole.FARMER, UserRole.BUYER, UserRole.ADMIN):
+        raise ValueError("Unsupported user role.")
     initialize_users_table()
 
     user_id = str(uuid4())
@@ -69,7 +96,7 @@ def create_user(
                     user_id,
                     username,
                     password_hash,
-                    UserRole.FARMER.value,
+                    role.value,
                 ),
             )
     except sqlite3.IntegrityError as exc:
@@ -82,7 +109,7 @@ def create_user(
     return {
         "id": user_id,
         "username": username,
-        "role": UserRole.FARMER.value,
+        "role": role.value,
     }
 
 
@@ -110,3 +137,10 @@ def get_user_by_id(user_id: str) -> dict | None:
         ).fetchone()
 
     return dict(user) if user else None
+
+
+def delete_user_by_id(user_id: str) -> None:
+    """Remove an auth record when provisioning its domain account fails."""
+    initialize_users_table()
+    with get_connection() as connection:
+        connection.execute("DELETE FROM users WHERE id = ?", (user_id,))

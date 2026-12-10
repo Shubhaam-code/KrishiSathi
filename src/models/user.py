@@ -12,6 +12,7 @@ from src.models.enums import UserRole
 
 if TYPE_CHECKING:
     from src.models.disease_scan import DiseaseScan
+    from src.models.buyer import BuyerProfile
     from src.models.farm import Farm
     from src.models.market import GroupListing
     from src.models.recommendation import Recommendation
@@ -25,6 +26,7 @@ class User(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    auth_user_id: Mapped[Optional[str]] = mapped_column(String(36), unique=True, index=True, nullable=True)
     phone: Mapped[Optional[str]] = mapped_column(String(20), unique=True, nullable=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[UserRole] = mapped_column(
@@ -52,4 +54,7 @@ class User(TimestampMixin, Base):
     group_listings: Mapped[List["GroupListing"]] = relationship(
         back_populates="creator",
         cascade="all, delete-orphan",
+    )
+    buyer_profile: Mapped[Optional["BuyerProfile"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan", uselist=False
     )
