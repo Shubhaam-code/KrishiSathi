@@ -11,11 +11,15 @@ import { useSession } from '../lib/session';
 type Mode = 'login' | 'register';
 
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,50}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const strongPassword = (p: string) => p.length >= 8 && /[A-Za-z]/.test(p) && /\d/.test(p);
 
-export function LoginPage() {
+/** `redirectedFrom` is set when a logged-out visitor tried to open a protected page. */
+export function LoginPage({ redirectedFrom }: { redirectedFrom?: string } = {}) {
   const { user, login, register } = useSession();
   const [mode, setMode] = useState<Mode>('login');
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -24,12 +28,21 @@ export function LoginPage() {
   const [touched, setTouched] = useState(false);
 
   useEffect(() => {
-    if (user) navigate('/');
-  }, [user]);
+    if (user && !redirectedFrom) navigate('/');
+  }, [user, redirectedFrom]);
 
-  const usernameError =
-    touched && !USERNAME_RE.test(username) ? '3–50 akshar: sirf letters, numbers aur underscore (_).' : undefined;
-  const passwordError = touched && password.length < 8 ? 'Password kam se kam 8 akshar ka ho.' : undefined;
+  const isRegister = mode === 'register';
+  const usernameError = !touched
+    ? undefined
+    : isRegister
+      ? USERNAME_RE.test(username) ? undefined : '3–50 akshar: sirf letters, numbers aur underscore (_).'
+      : username.trim().length >= 3 ? undefined : 'Username ya email likhein.';
+  const emailError = touched && isRegister && !EMAIL_RE.test(email.trim()) ? 'Sahi email likhein, jaise naam@gmail.com' : undefined;
+  const passwordError = !touched
+    ? undefined
+    : isRegister
+      ? strongPassword(password) ? undefined : 'Kam se kam 8 akshar, jisme ek letter aur ek number ho.'
+      : password.length >= 8 ? undefined : 'Password kam se kam 8 akshar ka ho.';
   const confirmError = touched && mode === 'register' && confirm !== password ? 'Dono password match nahi kar rahe.' : undefined;
 
   const switchMode = (m: Mode) => {
@@ -41,15 +54,24 @@ export function LoginPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (!USERNAME_RE.test(username) || password.length < 8 || (mode === 'register' && confirm !== password)) return;
+    const valid = isRegister
+      ? USERNAME_RE.test(username) && EMAIL_RE.test(email.trim()) && strongPassword(password) && confirm === password
+      : username.trim().length >= 3 && password.length >= 8;
+    if (!valid) return;
     setBusy(true);
     setError(null);
     try {
-      if (mode === 'login') await login(username, password);
-      else await register(username, password);
+      if (isRegister) await register(username, email.trim(), password);
+      else await login(username.trim(), password);
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        setError(new Error('Yeh username pehle se liya gaya hai. Doosra chunein ya login karein.'));
+        setError(
+          new Error(
+            /email/i.test(err.message)
+              ? 'Is email se pehle hi account bana hua hai. Login karein.'
+              : 'Yeh username pehle se liya gaya hai. Doosra chunein ya login karein.',
+          ),
+        );
       } else if (err instanceof ApiError && err.status === 500 && mode === 'register') {
         setError(new Error('Server par login setup adhoora hai (JWT_SECRET_KEY set nahi hai). Admin se sampark karein.'));
       } else {
@@ -93,6 +115,15 @@ export function LoginPage() {
           <h1>{mode === 'login' ? 'Login karein' : 'Register karein'}</h1>
         </div>
 
+        {redirectedFrom && (
+          <div className="notice notice--info" role="status">
+            <Icon name="user" size={18} />
+            <span>
+              <b>{redirectedFrom}</b> dekhne ke liye pehle login karein. Naye ho to Register par account banayein.
+            </span>
+          </div>
+        )}
+
         <div className="segmented" role="tablist" aria-label="Login or register">
           <button type="button" role="tab" aria-selected={mode === 'login'} onClick={() => switchMode('login')}>
             Login
@@ -104,16 +135,28 @@ export function LoginPage() {
 
         <form onSubmit={submit} noValidate>
           <Input
-            label="Username"
-            autoComplete="username"
+            label={isRegister ? 'Username' : 'Username ya email'}
+            autoComplete={isRegister ? 'username' : 'username email'}
             autoCapitalize="none"
             spellCheck={false}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             error={usernameError}
-            helperText={mode === 'register' ? 'Letters, numbers aur _ · 3–50 akshar' : undefined}
+            helperText={isRegister ? 'Letters, numbers aur _ · 3–50 akshar' : undefined}
             leftIcon={<Icon name="user" size={17} />}
           />
+          {isRegister && (
+            <Input
+              label="Email"
+              type="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              error={emailError}
+            />
+          )}
           <div className="password-field">
             <Input
               label="Password"

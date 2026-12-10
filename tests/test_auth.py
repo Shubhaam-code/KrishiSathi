@@ -15,8 +15,11 @@ BASE = "/api/v1/auth"
 
 USER = {
     "username": "test_farmer",
+    "email": "test_farmer@example.com",
     "password": "Test@123",
 }
+
+LOGIN = {"username": USER["username"], "password": USER["password"]}
 
 
 @pytest.fixture
@@ -52,7 +55,7 @@ def login_headers(client):
     assert response.status_code == 201
 
     response = client.post(
-        f"{BASE}/login", json=USER
+        f"{BASE}/login", json=LOGIN
     )
     assert response.status_code == 200
 

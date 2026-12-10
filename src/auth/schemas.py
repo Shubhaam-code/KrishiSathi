@@ -2,7 +2,16 @@
 
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+import re
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+
+def _validate_password_strength(password: str) -> str:
+    """Require at least one letter and one digit on top of the length limits."""
+    if not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
+        raise ValueError("Password must contain at least one letter and one number.")
+    return password
 
 
 class UserRole(str, Enum):
@@ -24,11 +33,15 @@ class UserRegister(BaseModel):
         pattern=r"^[a-zA-Z0-9_]+$",
     )
 
+    email: EmailStr
+
     password: str = Field(
         min_length=8,
         max_length=128,
         repr=False,
     )
+
+    _check_password = field_validator("password")(_validate_password_strength)
 
 
 class BuyerRegister(BaseModel):
@@ -45,13 +58,15 @@ class BuyerRegister(BaseModel):
     district: str = Field(min_length=1, max_length=80)
     preferred_language: str = Field(default="en", pattern="^(en|hi)$")
 
+    _check_password = field_validator("password")(_validate_password_strength)
+
 
 class UserLogin(BaseModel):
-    """User login request."""
+    """User login request. ``username`` accepts either the username or the account email."""
 
     model_config = ConfigDict(extra="forbid")
 
-    username: str = Field(min_length=3, max_length=50)
+    username: str = Field(min_length=3, max_length=254)
 
     password: str = Field(
         min_length=8,
@@ -65,6 +80,7 @@ class UserResponse(BaseModel):
 
     id: str
     username: str
+    email: str | None = None
     role: UserRole
 
 

@@ -23,11 +23,12 @@ export interface HealthStatus {
 }
 
 /* ---------- auth ---------- */
-export type UserRole = 'farmer' | 'admin';
+export type UserRole = 'farmer' | 'buyer' | 'admin';
 
 export interface User {
   id: string;
   username: string;
+  email: string | null;
   role: UserRole;
 }
 

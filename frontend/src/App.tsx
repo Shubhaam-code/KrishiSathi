@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { AppLayout } from './components/app/AppLayout';
-import { ErrorBoundary } from './components/common';
+import { ErrorBoundary, LoadingOverlay } from './components/common';
 import { useRoute } from './lib/router';
 import type { RoutePath } from './lib/router';
-import { SessionProvider } from './lib/session';
+import { SessionProvider, useSession } from './lib/session';
 import { DoctorPage } from './pages/DoctorPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
@@ -33,6 +33,17 @@ function Page({ route }: { route: RoutePath }) {
   }
 }
 
+/**
+ * Every screen except Login needs an account. Logged-out visitors see the login page on
+ * whatever URL they opened; once they sign in, that page renders in place.
+ */
+function Gate({ route }: { route: RoutePath }) {
+  const { user, restoring } = useSession();
+  if (restoring) return <LoadingOverlay message="Session check ho raha hai…" />;
+  if (!user) return <LoginPage redirectedFrom={route === '/login' ? undefined : TITLES[route]} />;
+  return <Page route={route} />;
+}
+
 export function App() {
   const route = useRoute();
 
@@ -45,7 +56,7 @@ export function App() {
       <AppLayout>
         {/* key resets the boundary (and page state) when navigating away from a crashed page */}
         <ErrorBoundary key={route}>
-          <Page route={route} />
+          <Gate route={route} />
         </ErrorBoundary>
       </AppLayout>
     </SessionProvider>

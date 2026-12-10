@@ -27,7 +27,7 @@ BUYER_REGISTRATION = {
     "state": "Madhya Pradesh",
     "district": "Bhopal",
 }
-FARMER_REGISTRATION = {"username": "farmer_one", "password": "StrongFarmerPass123"}
+FARMER_REGISTRATION = {"username": "farmer_one", "email": "farmer_one@example.com", "password": "StrongFarmerPass123"}
 BUYER_PROFILE = {
     "state": "Madhya Pradesh",
     "district": "Bhopal",

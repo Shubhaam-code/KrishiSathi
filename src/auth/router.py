@@ -7,7 +7,7 @@ from src.auth.repository import (
     UserAlreadyExistsError,
     create_user,
     delete_user_by_id,
-    get_user_by_username,
+    get_user_by_login,
 )
 from src.auth.schemas import (
     BuyerRegister,
@@ -44,7 +44,7 @@ DUMMY_PASSWORD_HASH = hash_password("unused-dummy-password")
     status_code=status.HTTP_201_CREATED,
 )
 def register(data: UserRegister) -> UserResponse:
-    """Register a new farmer account."""
+    """Register a new farmer account (username, email and password)."""
 
     get_jwt_secret()
 
@@ -52,11 +52,12 @@ def register(data: UserRegister) -> UserResponse:
         user = create_user(
             username=data.username,
             password_hash=hash_password(data.password),
+            email=str(data.email),
         )
-    except UserAlreadyExistsError:
+    except UserAlreadyExistsError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Username already exists.",
+            detail=str(exc),
         )
 
     return UserResponse(**user)
@@ -79,11 +80,12 @@ async def register_buyer(
             username=data.username,
             password_hash=buyer_password_hash,
             role=UserRole.BUYER,
+            email=str(data.email),
         )
-    except UserAlreadyExistsError:
+    except UserAlreadyExistsError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Username already exists.",
+            detail=str(exc),
         )
 
     try:
@@ -120,9 +122,9 @@ async def register_buyer(
     response_model=TokenResponse,
 )
 def login(data: UserLogin) -> TokenResponse:
-    """Authenticate a user and generate a JWT token."""
+    """Authenticate with username or email and generate a JWT token."""
 
-    user = get_user_by_username(data.username)
+    user = get_user_by_login(data.username)
 
     stored_hash = (
         user["password_hash"]
@@ -138,7 +140,7 @@ def login(data: UserLogin) -> TokenResponse:
     if user is None or not valid_password:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username or password.",
+            detail="Invalid username/email or password.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
