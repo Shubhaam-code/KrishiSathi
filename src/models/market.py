@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Date, DateTime, Enum as SAEnum, Float, ForeignKey, String, Text
+from sqlalchemy import Boolean, Date, DateTime, Enum as SAEnum, Float, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.models.base import Base, TimestampMixin
@@ -62,3 +62,70 @@ class GroupListing(TimestampMixin, Base):
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     creator: Mapped["User"] = relationship(back_populates="group_listings")
+    members: Mapped[list["GroupListingMember"]] = relationship(
+        back_populates="listing", cascade="all, delete-orphan"
+    )
+    messages: Mapped[list["GroupMessage"]] = relationship(
+        back_populates="listing", cascade="all, delete-orphan"
+    )
+    notifications: Mapped[list["GroupNotification"]] = relationship(
+        back_populates="listing", cascade="all, delete-orphan"
+    )
+
+
+class GroupListingMember(TimestampMixin, Base):
+    """One farmer's active produce contribution to a group listing."""
+
+    __tablename__ = "group_listing_members"
+    __table_args__ = (
+        UniqueConstraint("listing_id", "farmer_id", name="uq_group_member_listing_farmer"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    listing_id: Mapped[int] = mapped_column(
+        ForeignKey("group_listings.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    farmer_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    quantity_quintals: Mapped[float] = mapped_column(Float, nullable=False)
+
+    listing: Mapped["GroupListing"] = relationship(back_populates="members")
+    farmer: Mapped["User"] = relationship(back_populates="group_memberships")
+
+
+class GroupMessage(TimestampMixin, Base):
+    """A message visible only to members of its group listing."""
+
+    __tablename__ = "group_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    listing_id: Mapped[int] = mapped_column(
+        ForeignKey("group_listings.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    sender_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+
+    listing: Mapped["GroupListing"] = relationship(back_populates="messages")
+    sender: Mapped["User"] = relationship(back_populates="group_messages")
+
+
+class GroupNotification(TimestampMixin, Base):
+    """Persisted in-app notification for a group participant."""
+
+    __tablename__ = "group_notifications"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    listing_id: Mapped[int] = mapped_column(
+        ForeignKey("group_listings.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    recipient_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    message: Mapped[str] = mapped_column(String(300), nullable=False)
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    listing: Mapped["GroupListing"] = relationship(back_populates="notifications")
+    recipient: Mapped["User"] = relationship(back_populates="group_notifications")
