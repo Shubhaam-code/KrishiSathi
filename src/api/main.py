@@ -51,6 +51,10 @@ OPENAPI_TAGS = [
         "description": "Buyer procurement profiles and crop/quantity/location matching.",
     },
     {
+        "name": "Group Selling",
+        "description": "Farmer produce groups, quantity aggregation, buyer matching, and coordination.",
+    },
+    {
         "name": "Profit Estimation",
         "description": "Farm revenue, cost, ROI, and break-even analysis.",
     },

@@ -5,7 +5,13 @@ from src.models.buyer import BuyerCropRequirement, BuyerProfile
 from src.models.disease_scan import DiseaseScan
 from src.models.enums import CropSeason, ListingStatus, RecommendationCategory, UserRole
 from src.models.farm import Crop, Farm
-from src.models.market import GroupListing, MarketPrice
+from src.models.market import (
+    GroupListing,
+    GroupListingMember,
+    GroupMessage,
+    GroupNotification,
+    MarketPrice,
+)
 from src.models.recommendation import Recommendation
 from src.models.sensor_reading import SensorReading
 from src.models.user import User
@@ -27,4 +33,7 @@ __all__ = [
     "Recommendation",
     "MarketPrice",
     "GroupListing",
+    "GroupListingMember",
+    "GroupMessage",
+    "GroupNotification",
 ]
