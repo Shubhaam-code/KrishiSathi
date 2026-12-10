@@ -15,6 +15,7 @@ from src.models.market import (
 from src.models.recommendation import Recommendation
 from src.models.sensor_reading import SensorReading
 from src.models.user import User
+from src.models.value_addition import CropProductOption
 
 __all__ = [
     "Base",
@@ -36,4 +37,5 @@ __all__ = [
     "GroupListingMember",
     "GroupMessage",
     "GroupNotification",
+    "CropProductOption",
 ]
