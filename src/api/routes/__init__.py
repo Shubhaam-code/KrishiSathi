@@ -16,6 +16,7 @@ from src.auth.router import router as auth_router
 from src.modules.buyer_recommendation.router import router as buyer_recommendation_router
 from src.modules.group_selling.router import router as group_selling_router
 from src.modules.market_intelligence.router import router as market_intelligence_router
+from src.modules.value_addition.router import router as value_addition_router
 
 api_v1_router = APIRouter()
 api_v1_router.include_router(system_router)
@@ -30,5 +31,6 @@ api_v1_router.include_router(market_router)
 api_v1_router.include_router(profit_router)
 api_v1_router.include_router(buyer_recommendation_router)
 api_v1_router.include_router(group_selling_router)
+api_v1_router.include_router(value_addition_router)
 
 __all__ = ["api_v1_router"]
