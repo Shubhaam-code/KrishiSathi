@@ -58,6 +58,10 @@ OPENAPI_TAGS = [
         "name": "Profit Estimation",
         "description": "Farm revenue, cost, ROI, and break-even analysis.",
     },
+    {
+        "name": "Weather",
+        "description": "Location-based current weather and five-day forecasts.",
+    },
 ]
 
 
@@ -65,6 +69,9 @@ def _configure_logging(log_level: str) -> None:
     """Configure JSON console logging and optional rotating file output."""
     import os
     configure_logging(log_level, os.getenv("KRISHISATHI_LOG_FILE"))
+    # httpx logs full request URLs at INFO; OpenWeatherMap puts API keys in query strings.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 @asynccontextmanager
