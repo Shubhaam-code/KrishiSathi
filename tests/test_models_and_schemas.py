@@ -41,12 +41,14 @@ from src.models.schemas import (
 
 
 def test_init_database_creates_all_tables(tmp_path: Path) -> None:
-    """init_database creates all 8 domain tables on a fresh database."""
+    """init_database creates all domain tables on a fresh database."""
     db_file = tmp_path / "init_test.db"
     db_url = f"sqlite+aiosqlite:///{db_file}"
 
     tables = asyncio.run(init_database(db_url))
     assert tables == [
+        "buyer_crop_requirements",
+        "buyer_profiles",
         "crops",
         "disease_scans",
         "farms",
