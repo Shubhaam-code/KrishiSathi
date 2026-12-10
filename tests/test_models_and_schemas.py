@@ -9,12 +9,13 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import inspect
+from sqlalchemy import CheckConstraint, create_engine, inspect
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import selectinload
 
 from src.models import (
     Crop,
+    CropProductOption,
     CropSeason,
     DiseaseScan,
     Farm,
@@ -50,6 +51,7 @@ def test_init_database_creates_all_tables(tmp_path: Path) -> None:
     assert tables == [
         "buyer_crop_requirements",
         "buyer_profiles",
+        "crop_product_options",
         "crops",
         "disease_scans",
         "farms",
@@ -265,3 +267,43 @@ def test_group_selling_migration_preserves_existing_listing_totals(tmp_path: Pat
             "SELECT listing_id, farmer_id, quantity_quintals FROM group_listing_members"
         ).fetchone()
     assert member == (1, 1, 12.0)
+
+
+def test_value_addition_migration_seeds_documented_product_options(tmp_path: Path) -> None:
+    db_file = tmp_path / "value_addition.db"
+    alembic_cfg = Config("alembic.ini")
+    alembic_cfg.set_main_option("sqlalchemy.url", f"sqlite+aiosqlite:///{db_file}")
+    command.upgrade(alembic_cfg, "head")
+    with sqlite3.connect(db_file) as connection:
+        count = connection.execute("SELECT COUNT(*) FROM crop_product_options").fetchone()[0]
+        wheat = connection.execute(
+            "SELECT product_name, output_yield_pct, estimate_basis FROM crop_product_options WHERE crop_name = 'Wheat' ORDER BY product_name"
+        ).fetchall()
+    assert count == 11
+    assert {item[0] for item in wheat} == {"Wheat flour", "Wheat semolina"}
+    assert all(0 < item[1] <= 100 and "Illustrative" in item[2] for item in wheat)
+
+    command.downgrade(alembic_cfg, "0004")
+    with sqlite3.connect(db_file) as connection:
+        table = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='crop_product_options'"
+        ).fetchone()
+    assert table is None
+
+    command.upgrade(alembic_cfg, "head")
+    with sqlite3.connect(db_file) as connection:
+        restored_count = connection.execute("SELECT COUNT(*) FROM crop_product_options").fetchone()[0]
+    assert restored_count == 11
+    engine = create_engine(f"sqlite:///{db_file}")
+    try:
+        migrated_checks = {
+            item["name"] for item in inspect(engine).get_check_constraints("crop_product_options")
+        }
+    finally:
+        engine.dispose()
+    model_checks = {
+        constraint.name
+        for constraint in CropProductOption.__table__.constraints
+        if isinstance(constraint, CheckConstraint)
+    }
+    assert migrated_checks == model_checks

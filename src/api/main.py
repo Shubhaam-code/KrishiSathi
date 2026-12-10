@@ -55,6 +55,10 @@ OPENAPI_TAGS = [
         "description": "Farmer produce groups, quantity aggregation, buyer matching, and coordination.",
     },
     {
+        "name": "Value Addition",
+        "description": "Crop processing options, cost-benefit analysis, and market price based ranking.",
+    },
+    {
         "name": "Profit Estimation",
         "description": "Farm revenue, cost, ROI, and break-even analysis.",
     },
