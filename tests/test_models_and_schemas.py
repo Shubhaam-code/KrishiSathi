@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 from datetime import date
 from pathlib import Path
 
@@ -52,7 +53,10 @@ def test_init_database_creates_all_tables(tmp_path: Path) -> None:
         "crops",
         "disease_scans",
         "farms",
+        "group_listing_members",
         "group_listings",
+        "group_messages",
+        "group_notifications",
         "market_prices",
         "recommendations",
         "sensor_readings",
@@ -230,3 +234,34 @@ def test_alembic_upgrade_and_downgrade(tmp_path: Path) -> None:
     assert db_file.exists()
 
     command.downgrade(alembic_cfg, "base")
+
+
+def test_group_selling_migration_preserves_existing_listing_totals(tmp_path: Path) -> None:
+    """Existing listings become creator contributions when membership is introduced."""
+    db_file = tmp_path / "group_listing_backfill.db"
+    alembic_cfg = Config("alembic.ini")
+    alembic_cfg.set_main_option("sqlalchemy.url", f"sqlite+aiosqlite:///{db_file}")
+    command.upgrade(alembic_cfg, "0003")
+    timestamp = "2026-12-10 00:00:00"
+    with sqlite3.connect(db_file) as connection:
+        connection.execute(
+            """INSERT INTO users
+               (id, full_name, email, password_hash, role, preferred_language, is_active, created_at, updated_at)
+               VALUES (1, 'Legacy Farmer', 'legacy@example.com', 'hash', 'FARMER', 'en', 1, ?, ?)""",
+            (timestamp, timestamp),
+        )
+        connection.execute(
+            """INSERT INTO group_listings
+               (id, creator_id, crop_name, quantity_quintals, target_price_per_quintal,
+                min_contribution_quintals, state, district, status, created_at, updated_at)
+               VALUES (1, 1, 'Wheat', 12, 2100, 1, 'Madhya Pradesh', 'Bhopal',
+                'OPEN', ?, ?)""",
+            (timestamp, timestamp),
+        )
+
+    command.upgrade(alembic_cfg, "head")
+    with sqlite3.connect(db_file) as connection:
+        member = connection.execute(
+            "SELECT listing_id, farmer_id, quantity_quintals FROM group_listing_members"
+        ).fetchone()
+    assert member == (1, 1, 12.0)

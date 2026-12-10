@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from src.models.disease_scan import DiseaseScan
     from src.models.buyer import BuyerProfile
     from src.models.farm import Farm
-    from src.models.market import GroupListing
+    from src.models.market import GroupListing, GroupListingMember, GroupMessage, GroupNotification
     from src.models.recommendation import Recommendation
 
 
@@ -57,4 +57,13 @@ class User(TimestampMixin, Base):
     )
     buyer_profile: Mapped[Optional["BuyerProfile"]] = relationship(
         back_populates="user", cascade="all, delete-orphan", uselist=False
+    )
+    group_memberships: Mapped[List["GroupListingMember"]] = relationship(
+        back_populates="farmer", cascade="all, delete-orphan"
+    )
+    group_messages: Mapped[List["GroupMessage"]] = relationship(
+        back_populates="sender", cascade="all, delete-orphan"
+    )
+    group_notifications: Mapped[List["GroupNotification"]] = relationship(
+        back_populates="recipient", cascade="all, delete-orphan"
     )
